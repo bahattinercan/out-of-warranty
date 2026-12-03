@@ -27,12 +27,21 @@ const newGame = () => new M.Game(dom.document.createElement("canvas"));
 
 /* Oda kur. Misafirlerin depolaması AYRIŞTIRILIR: testte tek sahte
  * `sessionStorage` var, gerçekte her misafir ayrı tarayıcıdır. */
+function makeDeterministicRng(seed) {
+  let s = (seed == null ? 1 : seed) >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 function makeRoom(seatCount, guestRobots) {
   const hub = new M.LoopbackHub({});
   const host = newGame();
   host.openOnline();
   host.lobby.robotId = M.CHARACTERS[0].id;
   host.lobby.adoptTransport(hub.host, { role: "host", code: "ABCDE" });
+  host.lobby.session.rng = makeDeterministicRng(123);
   if (seatCount !== 2) host.lobby.setSeatCount(seatCount);
   const guests = [];
   for (let i = 0; i < guestRobots.length; i++) {
@@ -116,6 +125,13 @@ check("3 koltuklu maç başladı", room.host.lobby.startMatch() === true && room
   String(room.host.players.length));
 const hs = room.host.lobby.session;
 const seatToken2 = hs.seats[2].seatToken;
+check("koltuk kimlikleri benzersiz ve tahmin edilemez",
+  hs.seats[1].seatToken !== seatToken2 &&
+  !/^seat-\d+$/.test(hs.seats[1].seatToken) &&
+  !/^seat-\d+$/.test(seatToken2));
+check("tahmin edilebilir seat-2 ile devralma reddedilir",
+  hs._resumeHello(2, { protocolVersion: M.NET_PROTOCOL_VERSION, t: M.NET_MSG.HELLO, seatToken: "seat-2" },
+    { peerId: "peer-hijack" }).reason === "NO_SEAT");
 // İlk turu kapat: kopma senaryosu maç AKARKEN sınanmalı.
 advanceToSeat(room, 1);
 check("maç akıyor (tur 1 kapandı)", room.host.turnId >= 2, String(room.host.turnId));

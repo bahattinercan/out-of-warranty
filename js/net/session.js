@@ -35,6 +35,7 @@ class NetSession {
     this.transport = o.transport || { send() {} };
     this.rules = o.rules || {};
     this.now = o.now || (() => 0);
+    this.rng = typeof o.rng === "function" ? o.rng : null;
     this.log = o.log || (() => {});
     this.graceMs = o.graceMs == null ? NET_GRACE_MS : o.graceMs;
     this.maxSimDebtMs = o.maxSimDebtMs == null ? NET_MAX_SIM_DEBT_MS : o.maxSimDebtMs;
@@ -78,21 +79,26 @@ class NetSession {
   // Oda kuruldu: aşama LOBBY, koltuklar tanımlı (host kendi koltuğunu da ekler).
   openLobby(seats, opts) {
     const o = opts || {};
+    if (typeof o.rng === "function") this.rng = o.rng;
     this.phase = NET_PHASE.LOBBY;
     this.ended = false;
     this.revision = 0;
-    this.seats = (seats || []).map((s, i) => ({
-      playerIdx: s.playerIdx == null ? i : s.playerIdx,
-      connected: s.connected !== false,
-      disconnectedAt: null,
-      seatToken: s.seatToken || "seat-" + i,
-      bot: false,
-      // Lobi alanları: `claimed` = bir bağlantı bu koltuğa oturdu, `ready` = o
-      // oyuncu hazır. Maç başlayınca yalnız `connected`/`bot` anlam taşır.
-      claimed: s.playerIdx === 0 || s.claimed === true,
-      ready: s.playerIdx === 0 || s.ready === true,
-      robotId: s.robotId || null,
-    }));
+    this.seats = [];
+    for (let i = 0; i < (seats || []).length; i++) {
+      const s = seats[i];
+      this.seats.push({
+        playerIdx: s.playerIdx == null ? i : s.playerIdx,
+        connected: s.connected !== false,
+        disconnectedAt: null,
+        seatToken: s.seatToken || this._uniqueSeatToken(),
+        bot: false,
+        // Lobi alanları: `claimed` = bir bağlantı bu koltuğa oturdu, `ready` = o
+        // oyuncu hazır. Maç başlayınca yalnız `connected`/`bot` anlam taşır.
+        claimed: s.playerIdx === 0 || s.claimed === true,
+        ready: s.playerIdx === 0 || s.ready === true,
+        robotId: s.robotId || null,
+      });
+    }
     // Oda kimliği lobide belirlenir: WELCOME ve START aynı kimliği taşır.
     this.matchId = o.matchId || this.matchId;
     this.authoritySessionId = o.authoritySessionId || this.authoritySessionId;
@@ -119,6 +125,11 @@ class NetSession {
     }
     if (!seat) seat = this.seats.filter((s) => s.playerIdx !== 0 && !s.claimed)[0] || null;
     if (!seat) return { ok: false, reason: "ROOM_FULL" };
+    const prevClaimed = seat.claimed;
+    const prevConnected = seat.connected;
+    const prevDisconnectedAt = seat.disconnectedAt;
+    const prevRobotId = seat.robotId;
+    const prevBot = seat.bot;
     seat.claimed = true;
     seat.connected = true;
     seat.disconnectedAt = null;
@@ -129,12 +140,21 @@ class NetSession {
       seat.bot = false;
       if (typeof this.rules.setBot === "function") this.rules.setBot(seat.playerIdx, false);
     }
-    this.revision++;
-    this._sendSeat(seat.playerIdx, NET_MSG.WELCOME, {
+    const welcomeRes = this._sendSeat(seat.playerIdx, NET_MSG.WELCOME, {
       v: NET_PROTOCOL_VERSION, t: NET_MSG.WELCOME,
       matchId: this.matchId, authoritySessionId: this.authoritySessionId,
       seat: seat.playerIdx, seatToken: seat.seatToken,
     }, true);
+    if (welcomeRes && welcomeRes.ok === false) {
+      seat.claimed = prevClaimed;
+      seat.connected = prevConnected;
+      seat.disconnectedAt = prevDisconnectedAt;
+      seat.robotId = prevRobotId;
+      seat.bot = prevBot;
+      if (prevBot && typeof this.rules.setBot === "function") this.rules.setBot(seat.playerIdx, true);
+      return { ok: false, reason: welcomeRes.reason || "SEND_FAILED" };
+    }
+    this.revision++;
     this.broadcastLobby();
     return { ok: true, seat: seat.playerIdx, seatToken: seat.seatToken };
   }
@@ -149,6 +169,9 @@ class NetSession {
     // maç ortasında koltuk ALAMAZ (kadro sabittir).
     const seat = this.seats.filter((s) => s.seatToken && s.seatToken === hello.seatToken)[0] || null;
     if (!seat) return { ok: false, reason: "NO_SEAT" };
+    const prevConnected = seat.connected;
+    const prevDisconnectedAt = seat.disconnectedAt;
+    const prevBot = seat.bot;
     this.bindPeer(seat.playerIdx, peerId);
     seat.connected = true;
     seat.disconnectedAt = null;
@@ -156,11 +179,18 @@ class NetSession {
       seat.bot = false;
       if (typeof this.rules.setBot === "function") this.rules.setBot(seat.playerIdx, false);
     }
-    this._sendSeat(seat.playerIdx, NET_MSG.WELCOME, {
+    const welcomeRes = this._sendSeat(seat.playerIdx, NET_MSG.WELCOME, {
       v: NET_PROTOCOL_VERSION, t: NET_MSG.WELCOME,
       matchId: this.matchId, authoritySessionId: this.authoritySessionId,
       seat: seat.playerIdx, seatToken: seat.seatToken,
     }, true);
+    if (welcomeRes && welcomeRes.ok === false) {
+      seat.connected = prevConnected;
+      seat.disconnectedAt = prevDisconnectedAt;
+      seat.bot = prevBot;
+      if (prevBot && typeof this.rules.setBot === "function") this.rules.setBot(seat.playerIdx, true);
+      return { ok: false, reason: welcomeRes.reason || "SEND_FAILED" };
+    }
     return { ok: true, seat: seat.playerIdx, resumed: true };
   }
 
@@ -220,7 +250,7 @@ class NetSession {
       const i = this.seats.length;
       this.seats.push({
         playerIdx: i, connected: false, disconnectedAt: null,
-        seatToken: "seat-" + i, bot: false, claimed: false, ready: false, robotId: null,
+        seatToken: this._uniqueSeatToken(), bot: false, claimed: false, ready: false, robotId: null,
       });
     }
     while (this.seats.length > want) {
@@ -670,11 +700,39 @@ class NetSession {
     return this.seatPeers.get(playerIdx) || null;
   }
 
+  _generateSeatToken() {
+    const bytes = new Array(16);
+    if (typeof this.rng === "function") {
+      for (let i = 0; i < 16; i++) bytes[i] = Math.floor(this.rng() * 256) & 0xff;
+    } else if (typeof crypto !== "undefined" && crypto && typeof crypto.getRandomValues === "function") {
+      const buf = new Uint8Array(16);
+      crypto.getRandomValues(buf);
+      for (let i = 0; i < 16; i++) bytes[i] = buf[i];
+    } else {
+      for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256) & 0xff;
+    }
+    let hex = "";
+    for (let i = 0; i < 16; i++) hex += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16);
+    return hex;
+  }
+
+  _uniqueSeatToken() {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const tok = this._generateSeatToken();
+      if (!this.seats.some((s) => s.seatToken === tok)) return tok;
+    }
+    return this._generateSeatToken() + "-" + this.seats.length;
+  }
+
   _sendSeat(playerIdx, type, payload, reliable) {
     const peerId = this.peerForSeat(playerIdx);
     if (peerId && typeof this.transport.sendTo === "function") {
       const res = this.transport.sendTo(peerId, type, payload, reliable);
       if (res && res.ok !== false) return res;
+      if (type === NET_MSG.WELCOME) return res || { ok: false, reason: "SEND_FAILED" };
+    }
+    if (type === NET_MSG.WELCOME) {
+      return { ok: false, reason: peerId ? "NO_SEND_TO" : "NO_PEER" };
     }
     return this.transport.send(type, payload, reliable);
   }

@@ -119,11 +119,26 @@ check("taze girdi bayat değil", !inputs.isStale(0, 1400));
 check("500 ms sonra bayat", inputs.isStale(0, 1601));
 
 // ── 3) Host oturumu: tur, komut, atomiklik ─────────────────────────────────
+function makeDeterministicRng(seed) {
+  let s = (seed == null ? 1 : seed) >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 function hostSession(opts) {
-  const t = fakeTransport();
-  const r = fakeRules(opts);
+  const o = opts || {};
+  const t = o.transport || fakeTransport();
+  const r = fakeRules(o);
   const clock = { now: 0 };
-  const s = new N.NetSession({ role: "host", transport: t, rules: r, now: () => clock.now });
+  const s = new N.NetSession({
+    role: "host",
+    transport: t,
+    rules: r,
+    now: () => clock.now,
+    rng: o.rng || makeDeterministicRng(42),
+  });
   s.openLobby([{ playerIdx: 0 }, { playerIdx: 1 }]);
   s.startMatch("m1", "a1");
   s.loaded(0); s.loaded(1);
@@ -239,7 +254,8 @@ h.clock.now = N.NET_GRACE_MS + 1;
 check("grace dolunca bot devralır", h.s.graceExpired(1).ok === true && h.r.calls.setBot[0].on === true);
 check("kopan oyuncunun komutu reddedilir", h.s.handleHostMessage(1, env(N.NET_MSG.CMD, { seq: 1, id: "d1", cmd: { kind: N.NET_CMD.JUMP } })).reason === "UNKNOWN_PLAYER");
 check("yanlış koltuk kimliğiyle dönüş reddedilir", h.s.reconnect(1, "yanlış").reason === "BAD_SEAT_TOKEN");
-check("doğru kimlikle aynı koltuğa dönülür", h.s.reconnect(1, "seat-1").ok === true);
+check("tahmin edilebilir seat-1 kimliği reddedilir", h.s.reconnect(1, "seat-1").reason === "BAD_SEAT_TOKEN");
+check("doğru kimlikle aynı koltuğa dönülür", h.s.reconnect(1, h.s.seats[1].seatToken).ok === true);
 check("dönüş botu kapatır", h.r.calls.setBot[1].on === false);
 check("dönen oyuncu yeniden komut verebilir", h.s.handleHostMessage(1, env(N.NET_MSG.CMD, { seq: 2, id: "d2", cmd: { kind: N.NET_CMD.JUMP } })).ok === false
   ? h.s.handleHostMessage(1, env(N.NET_MSG.CMD, { seq: 3, id: "d3", cmd: { kind: N.NET_CMD.JUMP } })).reason === "NOT_YOUR_TURN"
@@ -292,6 +308,45 @@ check("iptal aşamayı LOBBY yapar", g.g.handleGuestMessage(env(N.NET_MSG.ABORT,
 h = hostSession({ active: 0 });
 check("küçük mesaj sınır içinde", h.s.checkSize({ a: 1 }).ok === true);
 check("büyük mesaj reddedilir", h.s.checkSize({ a: "x".repeat(70000) }).reason === "MESSAGE_TOO_LARGE");
+
+// ── 9) Koltuk kimliği sertleştirme ve WELCOME yayın yasağı (issue #6) ─────
+{
+  const h1 = hostSession({ active: 0, rng: makeDeterministicRng(99) });
+  const h2 = hostSession({ active: 0, rng: makeDeterministicRng(99) });
+  const tok0 = h1.s.seats[0].seatToken;
+  const tok1 = h1.s.seats[1].seatToken;
+  check("iki koltuk farklı token alır", tok0 !== tok1);
+  check("koltuk 0 tokenı seat-N biçiminde değildir", !/^seat-\d+$/.test(tok0), tok0);
+  check("koltuk 1 tokenı seat-N biçiminde değildir", !/^seat-\d+$/.test(tok1), tok1);
+  check("enjekte RNG deterministik token üretir",
+    tok0 === h2.s.seats[0].seatToken && tok1 === h2.s.seats[1].seatToken);
+
+  const tFail = fakeTransport();
+  tFail.sendTo = () => ({ ok: false, reason: "NO_SUCH_PEER" });
+  const sLobby = new N.NetSession({
+    role: "host",
+    transport: tFail,
+    rules: fakeRules({ active: 0 }),
+    now: () => 0,
+    rng: makeDeterministicRng(7),
+  });
+  sLobby.openLobby([{ playerIdx: 0 }, { playerIdx: 1 }]);
+  sLobby.setSeatCount(3);
+  check("setSeatCount yeni koltuğa benzersiz token verir",
+    sLobby.seats[2].seatToken !== sLobby.seats[1].seatToken &&
+    !/^seat-\d+$/.test(sLobby.seats[2].seatToken));
+  const helloRes = sLobby.handleHello(1, { protocolVersion: V, t: N.NET_MSG.HELLO }, { peerId: "p1" });
+  check("sendTo başarısız olunca handleHello hatayı döndürür", helloRes.ok === false && helloRes.reason === "NO_SUCH_PEER");
+  check("sendTo başarısız olunca WELCOME odaya yayınlanmaz (lobi)", tFail.count(N.NET_MSG.WELCOME) === 0);
+
+  sLobby.startMatch("m1", "a1");
+  sLobby.loaded(0); sLobby.loaded(1); sLobby.loaded(2);
+  const resumeRes = sLobby._resumeHello(1, {
+    protocolVersion: V, t: N.NET_MSG.HELLO, seatToken: sLobby.seats[1].seatToken,
+  }, { peerId: "p1b" });
+  check("sendTo başarısız olunca _resumeHello hatayı döndürür", resumeRes.ok === false && resumeRes.reason === "NO_SUCH_PEER");
+  check("sendTo başarısız olunca WELCOME odaya yayınlanmaz (maç)", tFail.count(N.NET_MSG.WELCOME) === 0);
+}
 
 // ── Özet ──────────────────────────────────────────────────────────────────
 console.log("────────────────────────────────────────────────");
