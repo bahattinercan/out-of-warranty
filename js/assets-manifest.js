@@ -12,6 +12,7 @@ const ASSET_INDEX = {
   "atlases/projectiles": "assets/atlases/projectiles.webp",
   "atlases/skill-fx": "assets/atlases/skill-fx.webp",
   "atlases/ui": "assets/atlases/ui.webp",
+  "atlases/ui-frames": "assets/atlases/ui-frames.webp",
   "bg/assembly-far": "assets/bg/assembly-far.webp",
   "bg/assembly-mid": "assets/bg/assembly-mid.webp",
   "bg/cooling-far": "assets/bg/cooling-far.webp",

@@ -86,6 +86,28 @@
       "bytes": 161550
     },
     {
+      "id": "atlases/ui-frames",
+      "file": "assets/atlases/ui-frames.webp",
+      "format": "webp",
+      "w": 1024,
+      "h": 1024,
+      "alpha": true,
+      "kb": 10.2,
+      "seed": null,
+      "size": "1024x1024",
+      "steps": 0,
+      "prompt": "1024x1024 transparent 9-slice UI frame atlas matching atlases/ui: gunmetal chamfered plates, #71d3bd teal inner glow lines, #f4bd62 amber accents, rivets, subtle grunge.",
+      "generationSource": "local-svg-chrome-webp",
+      "derivedFrom": null,
+      "palette": [],
+      "zone": null,
+      "phase": "D",
+      "gate": "pending",
+      "stats": {
+        "coverage": 33.7
+      }
+    },
+    {
       "id": "bg/assembly-far",
       "file": "assets/bg/assembly-far.webp",
       "w": 960,
