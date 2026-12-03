@@ -1027,6 +1027,7 @@ class Game {
     this._settingsBtnRect = { x: setBtnX, y: setBtnY, w: setBtnW, h: btnH };
     _csPanel(ctx, setBtnX, setBtnY + (setHovered ? -1 : 0), setBtnW, btnH, {
       variant: "control",
+      frame: setHovered ? "button.hover" : "button.idle",
       accent: setHovered ? "#71d3bd" : "rgba(113,211,189,0.45)",
       hover: setHovered, glow: setHovered, rivets: false,
       fillTop: setHovered ? "rgba(113,211,189,0.22)" : "rgba(113,211,189,0.06)",
@@ -1044,6 +1045,7 @@ class Game {
     this._scrapBadgeRect = { x: badgeX, y: badgeY, w: badgeW, h: badgeH };
     _csPanel(ctx, badgeX, badgeY + (badgeHovered ? -1 : 0), badgeW, badgeH, {
       variant: "control",
+      frame: "badge",
       accent: badgeHovered ? "#ffd27a" : "rgba(244,189,98,0.45)",
       hover: badgeHovered, glow: badgeHovered, rivets: false,
       fillTop: badgeHovered ? "rgba(244,189,98,0.22)" : "rgba(244,189,98,0.08)",
@@ -1197,11 +1199,13 @@ class Game {
           const badgePillW = Math.min(w - 16, Math.max(76, ctx.measureText(it.badge).width + 12));
           const badgePillX = x + w - badgePillW - 8;
           const badgePillY = hy + 8;
-          ctx.fillStyle = hovered ? _hexA(it.accent, 0.25) : "rgba(0,0,0,0.45)";
-          ctx.strokeStyle = _hexA(it.accent, hovered ? 0.9 : 0.4);
-          ctx.lineWidth = 1;
-          _panelPath(ctx, badgePillX, badgePillY, badgePillW, badgePillH, 3);
-          ctx.fill(); ctx.stroke();
+          if (!_uiFrame(ctx, "badge", badgePillX, badgePillY, badgePillW, badgePillH)) {
+            ctx.fillStyle = hovered ? _hexA(it.accent, 0.25) : "rgba(0,0,0,0.45)";
+            ctx.strokeStyle = _hexA(it.accent, hovered ? 0.9 : 0.4);
+            ctx.lineWidth = 1;
+            _panelPath(ctx, badgePillX, badgePillY, badgePillW, badgePillH, 3);
+            ctx.fill(); ctx.stroke();
+          }
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillStyle = hovered ? "#ffffff" : it.accent;
           ctx.fillText(it.badge, badgePillX + badgePillW / 2, badgePillY + badgePillH / 2, badgePillW - 8);
@@ -1352,11 +1356,13 @@ class Game {
       // Sağ üst köşe rozeti
       const badgeW = 46, badgeH = 17;
       const badgeX = x + bw - badgeW - 8, badgeY = hy + 8;
-      ctx.fillStyle = sel ? _hexA(it.accent, 0.25) : "rgba(0,0,0,0.45)";
-      ctx.strokeStyle = _hexA(it.accent, sel ? 0.9 : 0.4);
-      ctx.lineWidth = 1;
-      _panelPath(ctx, badgeX, badgeY, badgeW, badgeH, 3);
-      ctx.fill(); ctx.stroke();
+      if (!_uiFrame(ctx, "badge", badgeX, badgeY, badgeW, badgeH)) {
+        ctx.fillStyle = sel ? _hexA(it.accent, 0.25) : "rgba(0,0,0,0.45)";
+        ctx.strokeStyle = _hexA(it.accent, sel ? 0.9 : 0.4);
+        ctx.lineWidth = 1;
+        _panelPath(ctx, badgeX, badgeY, badgeW, badgeH, 3);
+        ctx.fill(); ctx.stroke();
+      }
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.font = uiTitleFont(9.5, 700);
       ctx.fillStyle = sel ? "#ffffff" : it.accent;
@@ -1501,11 +1507,13 @@ class Game {
       // Sağ üst köşe rozeti (Badge)
       const badgeW = 76, badgeH = 17;
       const badgeX = x + bw - badgeW - 8, badgeY = hy + 8;
-      ctx.fillStyle = hovered ? _hexA(it.accent, 0.25) : "rgba(0,0,0,0.45)";
-      ctx.strokeStyle = _hexA(it.accent, hovered ? 0.9 : 0.4);
-      ctx.lineWidth = 1;
-      _panelPath(ctx, badgeX, badgeY, badgeW, badgeH, 3);
-      ctx.fill(); ctx.stroke();
+      if (!_uiFrame(ctx, "badge", badgeX, badgeY, badgeW, badgeH)) {
+        ctx.fillStyle = hovered ? _hexA(it.accent, 0.25) : "rgba(0,0,0,0.45)";
+        ctx.strokeStyle = _hexA(it.accent, hovered ? 0.9 : 0.4);
+        ctx.lineWidth = 1;
+        _panelPath(ctx, badgeX, badgeY, badgeW, badgeH, 3);
+        ctx.fill(); ctx.stroke();
+      }
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.font = uiTitleFont(9, 700);
       ctx.fillStyle = hovered ? "#ffffff" : it.accent;
@@ -2021,7 +2029,11 @@ class Game {
       const canUse = (b.dir < 0 && this.workshopPage > 0) || (b.dir > 0 && this.workshopPage < totalPages - 1);
       const hov = canUse && mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h;
       ctx.globalAlpha = canUse ? 1 : 0.35;
-      _csPanel(ctx, b.x, b.y, b.w, b.h, { variant: "control", accent: hov ? "#ffe45e" : "#2a3848", hover: hov, glow: hov, rivets: false });
+      _csPanel(ctx, b.x, b.y, b.w, b.h, {
+        variant: "control",
+        frame: !canUse ? "button.disabled" : hov ? "button.hover" : "button.idle",
+        accent: hov ? "#ffe45e" : "#2a3848", hover: hov, glow: hov, rivets: false,
+      });
       ctx.fillStyle = "#cfe0ee";
       ctx.font = uiTextFont(Math.min(13, Math.max(11, Math.round(navW * 0.13))), 700);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -2115,7 +2127,7 @@ class Game {
     combatStats.forEach((stat, i) => {
       const sx = infoX + i * (statW + statGap);
       _csPanel(ctx, sx, statY, statW, statH, {
-        variant: "control", accent: stat.color, rivets: false,
+        variant: "control", frame: "chip", accent: stat.color, rivets: false,
         fillTop: "rgba(15, 28, 38, 0.94)", fillBottom: "rgba(10, 19, 27, 0.94)",
       });
       ctx.textAlign = "left"; ctx.textBaseline = "top";
@@ -2132,7 +2144,7 @@ class Game {
       this._workshopSkillInfoRect = infoRect;
       const infoHovered = mx >= infoRect.x && mx <= infoRect.x + infoRect.w && my >= infoRect.y && my <= infoRect.y + infoRect.h;
       _csPanel(ctx, infoX, skillY, infoW, 28, {
-        variant: "control", accent: infoHovered || this.workshopSkillInfoOpen ? "#63e6be" : "#3d5968",
+        variant: "control", frame: "chip", accent: infoHovered || this.workshopSkillInfoOpen ? "#63e6be" : "#3d5968",
         hover: infoHovered, rivets: false,
         fillTop: "rgba(18, 36, 45, 0.96)", fillBottom: "rgba(11, 25, 33, 0.96)",
       });
@@ -2199,6 +2211,7 @@ class Game {
       const hovBtn = ready && mx >= btn.x && mx <= btn.x + btn.w && my >= btn.y && my <= btn.y + btn.h;
       _csPanel(ctx, btn.x, btn.y, btn.w, btn.h, {
         variant: "control",
+        frame: !ready ? "button.disabled" : hovBtn ? "button.hover" : "button.idle",
         accent: ready ? "#63e6be" : "#3b4650",
         hover: hovBtn, glow: hovBtn,
         fillTop: ready ? (hovBtn ? "#1f513c" : "#173a2a") : "#161b20",
@@ -2251,6 +2264,7 @@ class Game {
       const hovBtn = ready && mx >= btn.x && mx <= btn.x + btn.w && my >= btn.y && my <= btn.y + btn.h;
       _csPanel(ctx, btn.x, btn.y, btn.w, btn.h, {
         variant: "control",
+        frame: !ready ? "button.disabled" : hovBtn ? "button.hover" : "button.idle",
         accent: ready ? "#63e6be" : state === "done" ? "#3f7f68" : "#3b4650",
         hover: hovBtn, glow: hovBtn,
         fillTop: ready ? (hovBtn ? "#1f513c" : "#173a2a") : state === "done" ? "#131d1a" : "#161b20",
@@ -2394,6 +2408,7 @@ class Game {
       const hov = mx >= x && mx <= x + w && my >= y && my <= y + h;
       _csPanel(ctx, x, y, w, h, {
         variant: "control",
+        frame: "tab",
         accent: active ? "#ffe45e" : hov ? "#7f93a5" : "#2a3848",
         hover: !active && hov, glow: active, rivets: false,
         fillTop: active ? "#2b2717" : null, fillBottom: active ? "#1a170d" : null,
@@ -2451,7 +2466,11 @@ class Game {
         ctx.fillText(t("common.pageShort", "{n}/{total}", { n: this.workshopPartPage + 1, total: totalPages }), back.x - 10, py + panelH / 2);
       }
       const hovBack = inside(back);
-      _csPanel(ctx, back.x, back.y, back.w, back.h, { variant: "control", accent: hovBack ? "#ffe45e" : "#2a3848", hover: hovBack, glow: hovBack, rivets: false });
+      _csPanel(ctx, back.x, back.y, back.w, back.h, {
+        variant: "control",
+        frame: hovBack ? "button.hover" : "button.idle",
+        accent: hovBack ? "#ffe45e" : "#2a3848", hover: hovBack, glow: hovBack, rivets: false,
+      });
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillStyle = "#cfe0ee"; ctx.font = uiTextFont(Math.min(12, Math.max(10.5, Math.round(backW * 0.16))), 700);
       ctx.fillText(t("common.back", "‹ Geri"), back.x + back.w / 2, back.y + back.h / 2);
@@ -2534,6 +2553,7 @@ class Game {
         const hov = inside(rect);
         _csPanel(ctx, rect.x, rect.y, rect.w, rect.h, {
           variant: "control",
+          frame: "chip",
           accent: part ? "#63e6be" : isCursor ? "#ffe45e" : hov ? "#ffe45e" : "#1c2530",
           hover: hov, glow: hov, rivets: false,
         });
@@ -2899,6 +2919,7 @@ class Game {
     const bhy = playHover ? by - 2 : by;
     _csPanel(ctx, bx, bhy, bw, bh, {
       variant: "control",
+      frame: playHover ? "button.hover" : "button.idle",
       accent: playHover ? "#ffe45e" : "#4aff4a",
       hover: playHover, glow: playHover,
       fillTop: playHover ? "rgba(74,255,74,0.22)" : "#1e3a26",
@@ -3210,6 +3231,7 @@ class Game {
       const hov = mx >= x && mx <= x + MK_TAB_W && my >= MK_TAB_Y && my <= MK_TAB_Y + MK_TAB_H;
       _csPanel(ctx, x, MK_TAB_Y, MK_TAB_W, MK_TAB_H, {
         variant: "control",
+        frame: "tab",
         accent: active ? "#ffe45e" : hov ? "#7f93a5" : "#2a3848",
         hover: !active && hov, glow: active, rivets: false,
         fillTop: active ? "#2b2717" : null, fillBottom: active ? "#1a170d" : null,
@@ -3493,7 +3515,11 @@ class Game {
       const canUse = (b.dir < 0 && page > 0) || (b.dir > 0 && page < totalPages - 1);
       const hov = canUse && mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h;
       ctx.globalAlpha = canUse ? 1 : 0.35;
-      _csPanel(ctx, b.x, b.y, b.w, b.h, { variant: "control", accent: hov ? "#ffe45e" : "#2a3848", hover: hov, glow: hov, rivets: false });
+      _csPanel(ctx, b.x, b.y, b.w, b.h, {
+        variant: "control",
+        frame: !canUse ? "button.disabled" : hov ? "button.hover" : "button.idle",
+        accent: hov ? "#ffe45e" : "#2a3848", hover: hov, glow: hov, rivets: false,
+      });
       ctx.fillStyle = "#cfe0ee";
       ctx.font = uiTextFont(13, 700);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -5598,9 +5624,11 @@ class Game {
       ctx.stroke();
 
       // ── Skill bölümü ──────────────────────────────────────────
-      ctx.fillStyle = "#ffffff0c";
-      _csRoundRect(ctx, cx + 10, cyv + SKILL_Y - 1, CARD_W - 20, 17, 5);
-      ctx.fill();
+      if (!_uiFrame(ctx, "chip", cx + 10, cyv + SKILL_Y - 1, CARD_W - 20, 17)) {
+        ctx.fillStyle = "#ffffff0c";
+        _csRoundRect(ctx, cx + 10, cyv + SKILL_Y - 1, CARD_W - 20, 17, 5);
+        ctx.fill();
+      }
 
       ctx.fillStyle = "#ffee88";
       ctx.font = uiTextFont(10, 700);
@@ -5699,12 +5727,14 @@ class Game {
         if (canBuy.ok) {
           const btnW = CARD_W - 22, btnH = 24;
           const bx = cx + 11, by = infoY + 26;
-          _panelPath(ctx, bx, by, btnW, btnH, 5);
-          ctx.fillStyle = hovered ? "#276f5a" : "#174a3c";
-          ctx.fill();
-          ctx.strokeStyle = hovered ? "#a3ffe2" : "#63e6be";
-          ctx.lineWidth = hovered ? 1.8 : 1;
-          ctx.stroke();
+          if (!_uiFrame(ctx, hovered ? "button.hover" : "button.idle", bx, by, btnW, btnH)) {
+            _panelPath(ctx, bx, by, btnW, btnH, 5);
+            ctx.fillStyle = hovered ? "#276f5a" : "#174a3c";
+            ctx.fill();
+            ctx.strokeStyle = hovered ? "#a3ffe2" : "#63e6be";
+            ctx.lineWidth = hovered ? 1.8 : 1;
+            ctx.stroke();
+          }
           ctx.fillStyle = "#ffffff";
           ctx.font = uiTextFont(10, 700);
           ctx.textBaseline = "middle";
@@ -5763,7 +5793,11 @@ class Game {
         const canUse = (b.dir < 0 && this.charPage > 0) || (b.dir > 0 && this.charPage < totalPages - 1);
         const hov = canUse && mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h;
         ctx.globalAlpha = canUse ? 1 : 0.35;
-        _csPanel(ctx, b.x, b.y, b.w, b.h, { variant: "control", accent: hov ? "#ffe45e" : "#2a3848", hover: hov, glow: hov, rivets: false });
+        _csPanel(ctx, b.x, b.y, b.w, b.h, {
+          variant: "control",
+          frame: !canUse ? "button.disabled" : hov ? "button.hover" : "button.idle",
+          accent: hov ? "#ffe45e" : "#2a3848", hover: hov, glow: hov, rivets: false,
+        });
         ctx.fillStyle = "#cfe0ee";
         ctx.font = uiTextFont(13, 700);
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -6044,7 +6078,11 @@ class Game {
         const canUse = (b.dir < 0 && this.mapPage > 0) || (b.dir > 0 && this.mapPage < totalPages - 1);
         const hov = canUse && mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h;
         ctx.globalAlpha = canUse ? 1 : 0.35;
-        _csPanel(ctx, b.x, b.y, b.w, b.h, { variant: "control", accent: hov ? "#ffe45e" : "#2a3848", hover: hov, glow: hov, rivets: false });
+        _csPanel(ctx, b.x, b.y, b.w, b.h, {
+          variant: "control",
+          frame: !canUse ? "button.disabled" : hov ? "button.hover" : "button.idle",
+          accent: hov ? "#ffe45e" : "#2a3848", hover: hov, glow: hov, rivets: false,
+        });
         ctx.fillStyle = "#cfe0ee";
         ctx.font = uiTextFont(13, 700);
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -6085,6 +6123,7 @@ class Game {
     const hy = hov ? y - 1 : y;
     _csPanel(ctx, x, hy, w, h, {
       variant: "control",
+      frame: hov ? "button.hover" : "button.idle",
       accent: hov ? "#71d3bd" : "rgba(113,211,189,0.45)",
       hover: hov,
       glow: hov,
@@ -7504,6 +7543,65 @@ function _csLockGlyph(ctx, cx, cy, s, color) {
   ctx.restore();
 }
 
+// 9-slice UI frame renderer backed by UI_ATLAS.
+// Supports opts.alpha via ctx.globalAlpha; opts.tint is ignored (no offscreen canvas).
+function _uiFrame(ctx, name, x, y, w, h, opts) {
+  if (typeof UI_ATLAS !== "object" || !UI_ATLAS || !UI_ATLAS.frames) return false;
+  const f = UI_ATLAS.frames[name];
+  if (!f || !Array.isArray(f.slice) || f.slice.length !== 4) return false;
+  const img = typeof assetImage === "function" ? assetImage(UI_ATLAS.frameImage) : null;
+  if (!img) return false;
+
+  const [top, right, bottom, left] = f.slice;
+  const dx = Math.round(x);
+  const dy = Math.round(y);
+  const dw = Math.round(w);
+  const dh = Math.round(h);
+  if (dw < left + right || dh < top + bottom) return false;
+
+  const swC = f.w - left - right;
+  const shM = f.h - top - bottom;
+  if (swC < 0 || shM < 0) return false;
+
+  const dwC = dw - left - right;
+  const dhM = dh - top - bottom;
+
+  const sx0 = f.x, sx1 = f.x + left, sx2 = f.x + f.w - right;
+  const sy0 = f.y, sy1 = f.y + top, sy2 = f.y + f.h - bottom;
+  const dx0 = dx, dx1 = dx + left, dx2 = dx + dw - right;
+  const dy0 = dy, dy1 = dy + top, dy2 = dy + dh - bottom;
+
+  const o = opts || {};
+  const hasAlpha = typeof o.alpha === "number";
+  if (hasAlpha) {
+    ctx.save();
+    ctx.globalAlpha *= o.alpha;
+  }
+
+  if (left > 0 && top > 0) ctx.drawImage(img, sx0, sy0, left, top, dx0, dy0, left, top);
+  if (dwC > 0 && swC > 0 && top > 0) ctx.drawImage(img, sx1, sy0, swC, top, dx1, dy0, dwC, top);
+  if (right > 0 && top > 0) ctx.drawImage(img, sx2, sy0, right, top, dx2, dy0, right, top);
+
+  if (left > 0 && dhM > 0 && shM > 0) ctx.drawImage(img, sx0, sy1, left, shM, dx0, dy1, left, dhM);
+  if (dwC > 0 && swC > 0 && dhM > 0 && shM > 0) ctx.drawImage(img, sx1, sy1, swC, shM, dx1, dy1, dwC, dhM);
+  if (right > 0 && dhM > 0 && shM > 0) ctx.drawImage(img, sx2, sy1, right, shM, dx2, dy1, right, dhM);
+
+  if (left > 0 && bottom > 0) ctx.drawImage(img, sx0, sy2, left, bottom, dx0, dy2, left, bottom);
+  if (dwC > 0 && swC > 0 && bottom > 0) ctx.drawImage(img, sx1, sy2, swC, bottom, dx1, dy2, dwC, bottom);
+  if (right > 0 && bottom > 0) ctx.drawImage(img, sx2, sy2, right, bottom, dx2, dy2, right, bottom);
+
+  if (hasAlpha) ctx.restore();
+  return true;
+}
+
+function _csPanelFrameName(w, h, o) {
+  if (o.frame) return o.frame;
+  if (w >= 320 && h >= 180) return "panel.lg";
+  if (w >= 160 && h >= 100) return "panel.md";
+  if (w >= 44 && h >= 44) return "panel.sm";
+  return h <= 32 ? "badge" : "chip";
+}
+
 // Ana panel. opts:
 //   accent    — kenarlık rengi (varsayılan çelik mavisi #3b526b)
 //   hover     — açık dolgu + (glow ile) parıltı
@@ -7514,6 +7612,10 @@ function _csLockGlyph(ctx, cx, cy, s, color) {
 //   fillTop/fillBottom — özel dolgu (seçili durumun yeşili vb.)
 function _csPanel(ctx, x, y, w, h, opts) {
   const o = opts || {};
+  if (_uiFrame(ctx, _csPanelFrameName(w, h, o), x, y, w, h, o)) {
+    if (o.hazardTop) _csHazardStrip(ctx, x, y, w, 5);
+    return;
+  }
   const control = o.variant === "control";
   const radius = Math.min(14, Math.floor(Math.min(w, h) / 5));
   const cut = Math.min(9, Math.max(3, Math.floor(Math.min(w, h) * 0.22)));
@@ -7676,11 +7778,12 @@ function _msIcon(ctx, kind, cx, cy, accent, lit) {
   ctx.lineWidth = lit ? 1.5 : 1.2;
   ctx.strokeStyle = _hexA(accent, lit ? 0.95 : 0.45);
   ctx.stroke();
-  const atlasCells = { robot: 9, "dişli": 8, mermi: 11, "ağ": 5, soru: 15 };
-  const atlas = typeof assetImage === "function" ? assetImage("atlases/ui") : null;
-  if (atlas && atlasCells[kind] != null) {
+  const atlasIcons = typeof UI_ATLAS === "object" && UI_ATLAS && UI_ATLAS.icons ? UI_ATLAS.icons : null;
+  const iconSheet = typeof UI_ATLAS === "object" && UI_ATLAS && UI_ATLAS.iconImage ? UI_ATLAS.iconImage : "atlases/ui";
+  const atlas = typeof assetImage === "function" ? assetImage(iconSheet) : null;
+  if (atlas && atlasIcons && atlasIcons[kind] != null) {
     const cellSize = atlas.naturalWidth / 4;
-    const cell = atlasCells[kind];
+    const cell = atlasIcons[kind];
     ctx.drawImage(atlas, (cell % 4) * cellSize, Math.floor(cell / 4) * cellSize, cellSize, cellSize, cx - 13, cy - 13, 26, 26);
     ctx.restore();
     return;

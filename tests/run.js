@@ -15,7 +15,7 @@ const path = require("path");
 
 // ── Kaynakları tek sandbox'ta yükle ─────────────────────────────────────────
 const JS_DIR = path.join(__dirname, "..", "js");
-const FILES = ["i18n.js", "version.js", "portal.js", "diagnostics.js", "audio.js", "characters.js", "progression.js", "profile.js", "parts.js", "market.js", "assets-manifest.js", "assets.js", "maps.js", "skills.js", "skill-fx.js", "robot-animation-manifest.js", "robot-rig-runtime.js", "rigs/kopek.js", "robots.js", "terrain.js", "weapons.js", "entity.js", "projectile.js", "vfx.js", "ai.js", "game.js"];
+const FILES = ["i18n.js", "version.js", "portal.js", "diagnostics.js", "audio.js", "characters.js", "progression.js", "profile.js", "parts.js", "market.js", "assets-manifest.js", "assets.js", "ui-atlas.js", "maps.js", "skills.js", "skill-fx.js", "robot-animation-manifest.js", "robot-rig-runtime.js", "rigs/kopek.js", "robots.js", "terrain.js", "weapons.js", "entity.js", "projectile.js", "vfx.js", "ai.js", "game.js"];
 const bundle =
   FILES.map((f) => fs.readFileSync(path.join(JS_DIR, f), "utf8")).join("\n;\n") +
   "\n;globalThis.__M = { CHARACTERS, MAPS, BIOMES, FACTORY_ZONES, PROP_DRAWERS, WEAPONS, SKILL_PROJECTILES, PROJECTILE_SHAPES, SHARED_SHAPES, PROJ_SUBSTEP, PROJ_MAX_SUBSTEPS, useSkill, drawCharExtras, drawRobot, robotMuzzlePoint, robotTopOffset, _rbProportions, RB_GUN_PIVOT_X, RB_GUN_PIVOT_Y, RB_GUN_MUZZLE, RB_VISUAL_SCALE, ROBOT_ANIMATIONS, ROBOT_ANIMATION_STATES, getRobotAnimationDef, resolveRobotAnimation, getRobotAnimationFrame, Entity, Projectile, Explosion, GRAVITY, Game, Terrain, BotController, AI_LIMITS, aiWorldKey, aiSimulateShot, aiCoarseCandidates, aiPathIsSafe, aiRandom, AI_DIFFICULTY, aiDamageMultiplier, aiAssignDamageScale, aiSelectWeapon, aiSelectRobot, aiSelectSkill, skillConsumesShot, SKILL_SHOT_KINDS, AI_SKILL_REPLACE_SCORE, " +
@@ -24,7 +24,7 @@ const bundle =
   "DEFAULT_UNLOCKED_ROBOTS, ACCOUNT_LEVELS, ROBOT_PRICES, levelForAccountXp, xpForAccountLevel, nextAccountLevelXp, accountLevelUpBonus, accountLevelTitle, robotPriceSpec, isRobotUnlocked, canUnlockRobot, unlockRobot, " +
   "AMMO_DEPOT_CAP, AMMO_BULK_QTY, AMMO_BULK_QTY_BIG, AMMO_PRICES, ammoPriceFor, ammoBasePrice, weaponPowerScore, weaponStats, sellableWeapons, sanitizeAmmoDepot, getAmmoDepot, setAmmoDepot, mergeDepots, ammoDepotTotal, buyAmmo, mergeAmmoWithDepot, battleLoad, unspentDepot, settleDepot, weaponById, weaponBattleMax, isSellableWeapon, initialAmmo, " +
   "PARTS, PART_SLOTS, SLOT_LABELS, partById, sanitizeParts, sanitizeLoadoutShape, getOwnedParts, isPartOwned, buildPartsSummary, buyPart, equipPart, drawPartIcon, PART_ICON_SHAPES, partEffectText, PART_KNOCKBACK_MIN, _drawPartDots, PARTS_PER_SLOT, loadoutPartIds, AUDIO_SAFE, _rbPartAccessories, _rbPartSpecs, _RB_PART_SECONDARY, MARKET_TABS, " +
-  "isSinglePlayerProgressionMode, _wrapCanvasText };";
+  "isSinglePlayerProgressionMode, _wrapCanvasText, UI_ATLAS, _uiFrame, _csPanel, _msIcon, assetImage };";
 
 const sandbox = { Math, Date, console, JSON, Set, Map, Array, Object };
 sandbox.globalThis = sandbox;
@@ -3174,13 +3174,76 @@ group("Yeni Oynanış Mekanikleri");
   check("asit seviyesine değen oyuncu ani ölüm hasarı alır", p.hp < hpBefore);
 }
 
-// ── Özet ────────────────────────────────────────────────────────────────
-console.log(`\n${"─".repeat(48)}`);
-console.log(`Toplam: ${pass + fail}  •  ✓ Geçti: ${pass}  •  ✗ Kaldı: ${fail}`);
 group("localized canvas text wrapping");
 const narrowCtx = { measureText: (text) => ({ width: Array.from(text).length * 10 }) };
 const cjkLines = M._wrapCanvasText(narrowCtx, "对抗自动化单位", 40);
 check("CJK text wraps inside its canvas width", cjkLines.length > 1 && cjkLines.every((line) => narrowCtx.measureText(line).width <= 40), cjkLines.join(" / "));
+
+group("UI_ATLAS & 9-slice seam");
+{
+  const webpBuf = fs.readFileSync(path.join(__dirname, "..", "assets", "atlases", "ui-frames.webp"));
+  const chunk = webpBuf.slice(12, 16).toString();
+  let sheetW = 0, sheetH = 0;
+  if (chunk === "VP8X") {
+    sheetW = 1 + (webpBuf[24] | (webpBuf[25] << 8) | (webpBuf[26] << 16));
+    sheetH = 1 + (webpBuf[27] | (webpBuf[28] << 8) | (webpBuf[29] << 16));
+  } else if (chunk === "VP8L") {
+    const bits = webpBuf.readUInt32LE(21);
+    sheetW = (bits & 0x3FFF) + 1;
+    sheetH = ((bits >> 14) & 0x3FFF) + 1;
+  }
+  check("ui-frames.webp header yields positive dimensions", sheetW > 0 && sheetH > 0, `${sheetW}x${sheetH}`);
+  for (const [name, f] of Object.entries(M.UI_ATLAS.frames)) {
+    const inBounds = f.x >= 0 && f.y >= 0 && f.w > 0 && f.h > 0 && f.x + f.w <= sheetW && f.y + f.h <= sheetH;
+    check(`UI_ATLAS.frames["${name}"] fits inside ${sheetW}x${sheetH}`, inBounds, JSON.stringify(f));
+    const [top, right, bottom, left] = f.slice;
+    check(`UI_ATLAS.frames["${name}"] slice insets smaller than frame`, left + right < f.w && top + bottom < f.h, JSON.stringify(f.slice));
+  }
+
+  // Null-asset fallback proof: assetImage returns null in headless sandbox (no Image)
+  const fallbackDraws = [];
+  const fallbackCtx = Object.assign(mockCtx(), { drawImage(...a) { fallbackDraws.push(a); } });
+  check("assetImage returns null for frameImage when sheet is unavailable", M.assetImage(M.UI_ATLAS.frameImage) === null);
+  check("_uiFrame returns false when sheet is not loaded", M._uiFrame(fallbackCtx, "panel.lg", 10, 20, 400, 240) === false && fallbackDraws.length === 0);
+  M._csPanel(fallbackCtx, 10, 20, 400, 240, { accent: "#ffe45e" });
+  check("_csPanel falls back to procedural drawing when _uiFrame returns false", fallbackCtx.calls.fill > 0 && fallbackCtx.calls.stroke > 0);
+
+  // Loaded-sheet 9-slice & icon resolution
+  const origAssetImage = sandbox.assetImage;
+  try {
+    const fakeFrameSheet = { naturalWidth: sheetW, naturalHeight: sheetH };
+    const fakeIconSheet = { naturalWidth: 256, naturalHeight: 256 };
+    sandbox.assetImage = (id) => id === M.UI_ATLAS.frameImage ? fakeFrameSheet : id === M.UI_ATLAS.iconImage ? fakeIconSheet : null;
+
+    const sliceDraws = [];
+    const sliceCtx = Object.assign(mockCtx(), { drawImage(...a) { sliceDraws.push(a); } });
+    check("_uiFrame returns false for unknown frame name", M._uiFrame(sliceCtx, "unknown.frame", 0, 0, 100, 100) === false);
+    check("_uiFrame returns false when target is smaller than slice insets", M._uiFrame(sliceCtx, "panel.lg", 0, 0, 50, 50) === false);
+    const drew = M._uiFrame(sliceCtx, "panel.lg", 10.4, 20.6, 200.2, 120.8, { alpha: 0.5 });
+    const allInts = sliceDraws.every((args) => args.slice(5, 9).every(Number.isInteger));
+    check("_uiFrame draws 9 integer-aligned slices when loaded", drew === true && sliceDraws.length === 9 && allInts, `draws=${sliceDraws.length}`);
+
+    const expectedIcons = { robot: 9, "dişli": 8, mermi: 11, "ağ": 5, soru: 15 };
+    for (const [kind, cell] of Object.entries(expectedIcons)) {
+      const iconDraws = [];
+      const iconCtx = Object.assign(mockCtx(), { drawImage(...a) { iconDraws.push(a); } });
+      M._msIcon(iconCtx, kind, 50, 50, "#63e6be", false);
+      const sx = (cell % 4) * 64, sy = Math.floor(cell / 4) * 64;
+      check(`_msIcon("${kind}") resolves via UI_ATLAS.icons (cell ${cell})`,
+        iconDraws.length === 1 && iconDraws[0][1] === sx && iconDraws[0][2] === sy && iconDraws[0][3] === 64 && iconDraws[0][4] === 64);
+    }
+    const vecDraws = [];
+    const vecCtx = Object.assign(mockCtx(), { drawImage(...a) { vecDraws.push(a); } });
+    M._msIcon(vecCtx, "ikili", 50, 50, "#63e6be", false);
+    check("_msIcon falls back to vector glyph for non-atlas kind", vecDraws.length === 0 && vecCtx.calls.stroke > 1);
+  } finally {
+    sandbox.assetImage = origAssetImage;
+  }
+}
+
+// ── Özet ────────────────────────────────────────────────────────────────
+console.log(`\n${"─".repeat(48)}`);
+console.log(`Toplam: ${pass + fail}  •  ✓ Geçti: ${pass}  •  ✗ Kaldı: ${fail}`);
 
 if (fail > 0) {
   console.log("\nBaşarısız testler:");
