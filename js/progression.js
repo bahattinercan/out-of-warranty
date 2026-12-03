@@ -18,26 +18,26 @@ const DEFAULT_UNLOCKED_ROBOTS = ["kopek", "tavsan"]; // Başlangıçta ücretsiz
 
 // ── Hesap Seviyeleri (Account Level: 1-20) ──────────────────────────────────
 const ACCOUNT_LEVELS = [
-  { level: 1,  xp: 0,     bonusScrap: 0,   title: "Çırak Hurdacısı" },
-  { level: 2,  xp: 120,   bonusScrap: 150, title: "Çırak Hurdacısı II" },
-  { level: 3,  xp: 280,   bonusScrap: 150, title: "Dökümhane Çırağı" },
-  { level: 4,  xp: 500,   bonusScrap: 200, title: "Kıdemli Çırak" },
-  { level: 5,  xp: 800,   bonusScrap: 200, title: "Atölye Teknisyeni" },
-  { level: 6,  xp: 1200,  bonusScrap: 250, title: "Atölye Teknisyeni II" },
-  { level: 7,  xp: 1700,  bonusScrap: 250, title: "Kıdemli Teknisyen" },
-  { level: 8,  xp: 2300,  bonusScrap: 300, title: "Sanayi Operatörü" },
-  { level: 9,  xp: 3000,  bonusScrap: 300, title: "Ağır Sanayi Ustası" },
-  { level: 10, xp: 3800,  bonusScrap: 400, title: "Dökümhane Şefi" },
-  { level: 11, xp: 4700,  bonusScrap: 400, title: "Dökümhane Şefi II" },
-  { level: 12, xp: 5700,  bonusScrap: 450, title: "Baş Mühendis" },
-  { level: 13, xp: 6800,  bonusScrap: 450, title: "Protokol Uzmanı" },
-  { level: 14, xp: 8000,  bonusScrap: 500, title: "Hurda Barikatçısı" },
-  { level: 15, xp: 9300,  bonusScrap: 500, title: "Yıkım Mimarı" },
-  { level: 16, xp: 10700, bonusScrap: 550, title: "Efsanevi Operatör" },
-  { level: 17, xp: 12200, bonusScrap: 550, title: "Döküm Muhafızı" },
-  { level: 18, xp: 13800, bonusScrap: 600, title: "Kıdemli Muhafız" },
-  { level: 19, xp: 15500, bonusScrap: 600, title: "Alaşım Efendisi" },
-  { level: 20, xp: 17500, bonusScrap: 750, title: "Dökümhane Efsanesi" },
+  { level: 1,  xp: 0,     bonusScrap: 0,    title: "Çırak Hurdacısı" },
+  { level: 2,  xp: 120,   bonusScrap: 150,  title: "Çırak Hurdacısı II" },
+  { level: 3,  xp: 280,   bonusScrap: 350,  title: "Dökümhane Çırağı" },
+  { level: 4,  xp: 500,   bonusScrap: 500,  title: "Kıdemli Çırak" },
+  { level: 5,  xp: 800,   bonusScrap: 700,  title: "Atölye Teknisyeni" },
+  { level: 6,  xp: 1200,  bonusScrap: 900,  title: "Atölye Teknisyeni II" },
+  { level: 7,  xp: 1700,  bonusScrap: 1100, title: "Kıdemli Teknisyen" },
+  { level: 8,  xp: 2300,  bonusScrap: 1300, title: "Sanayi Operatörü" },
+  { level: 9,  xp: 3000,  bonusScrap: 1400, title: "Ağır Sanayi Ustası" },
+  { level: 10, xp: 3800,  bonusScrap: 1500, title: "Dökümhane Şefi" },
+  { level: 11, xp: 4700,  bonusScrap: 1600, title: "Dökümhane Şefi II" },
+  { level: 12, xp: 5700,  bonusScrap: 1700, title: "Baş Mühendis" },
+  { level: 13, xp: 6800,  bonusScrap: 1800, title: "Protokol Uzmanı" },
+  { level: 14, xp: 8000,  bonusScrap: 1900, title: "Hurda Barikatçısı" },
+  { level: 15, xp: 9300,  bonusScrap: 2000, title: "Yıkım Mimarı" },
+  { level: 16, xp: 10700, bonusScrap: 2100, title: "Efsanevi Operatör" },
+  { level: 17, xp: 12200, bonusScrap: 2200, title: "Döküm Muhafızı" },
+  { level: 18, xp: 13800, bonusScrap: 2400, title: "Kıdemli Muhafız" },
+  { level: 19, xp: 15500, bonusScrap: 2600, title: "Alaşım Efendisi" },
+  { level: 20, xp: 17500, bonusScrap: 2800, title: "Dökümhane Efsanesi" },
 ];
 const MAX_ACCOUNT_LEVEL = ACCOUNT_LEVELS.length;
 const MAX_ACCOUNT_XP = ACCOUNT_LEVELS[MAX_ACCOUNT_LEVEL - 1].xp;
@@ -63,26 +63,26 @@ const ROBOT_PRICES = {
   maymun: { price: 1500, level: 7, tier: 2 },
   armadillo: { price: 1500, level: 7, tier: 2 },
   oklukirpi: { price: 1500, level: 7, tier: 2 },
-  // Kademe 3: Ağır Sanayi (3.200 Hurda)
-  ayi: { price: 3200, level: 8, tier: 3 },
-  suaygiri: { price: 3200, level: 8, tier: 3 },
-  sirtlan: { price: 3200, level: 9, tier: 3 },
-  ornitorenk: { price: 3200, level: 9, tier: 3 },
-  yeti: { price: 3200, level: 10, tier: 3 },
-  gergedan: { price: 3200, level: 10, tier: 3 },
-  kanguru: { price: 3200, level: 11, tier: 3 },
-  hamster: { price: 3200, level: 11, tier: 3 },
-  penguen: { price: 3200, level: 12, tier: 3 },
-  // Kademe 4: Dökümhane Efsaneleri (5.500 Hurda)
-  aslan: { price: 5500, level: 13, tier: 4 },
-  kurtadam: { price: 5500, level: 14, tier: 4 },
-  rakun: { price: 5500, level: 14, tier: 4 },
-  dino: { price: 5500, level: 15, tier: 4 },
-  yarasa: { price: 5500, level: 16, tier: 4 },
-  bukalemun: { price: 5500, level: 17, tier: 4 },
-  ejderha: { price: 5500, level: 18, tier: 4 },
-  kus: { price: 5500, level: 19, tier: 4 },
-  zurafa: { price: 5500, level: 20, tier: 4 },
+  // Kademe 3: Ağır Sanayi (2.500 Hurda)
+  ayi: { price: 2500, level: 8, tier: 3 },
+  suaygiri: { price: 2500, level: 8, tier: 3 },
+  sirtlan: { price: 2500, level: 9, tier: 3 },
+  ornitorenk: { price: 2500, level: 9, tier: 3 },
+  yeti: { price: 2500, level: 10, tier: 3 },
+  gergedan: { price: 2500, level: 10, tier: 3 },
+  kanguru: { price: 2500, level: 11, tier: 3 },
+  hamster: { price: 2500, level: 11, tier: 3 },
+  penguen: { price: 2500, level: 12, tier: 3 },
+  // Kademe 4: Dökümhane Efsaneleri (3.800 Hurda)
+  aslan: { price: 3800, level: 13, tier: 4 },
+  kurtadam: { price: 3800, level: 14, tier: 4 },
+  rakun: { price: 3800, level: 14, tier: 4 },
+  dino: { price: 3800, level: 15, tier: 4 },
+  yarasa: { price: 3800, level: 16, tier: 4 },
+  bukalemun: { price: 3800, level: 17, tier: 4 },
+  ejderha: { price: 3800, level: 18, tier: 4 },
+  kus: { price: 3800, level: 19, tier: 4 },
+  zurafa: { price: 3800, level: 20, tier: 4 },
 };
 
 // Servis seviyeleri: xp alanı KÜMÜLATİF eşiktir (levelForXp ile eşleşir).
@@ -90,11 +90,11 @@ const SERVICE_LEVELS = [
   { level: 1,  xp: 0,    unlock: "Taban robot" },
   { level: 2,  xp: 100,  unlock: "Kademe I geliştirmeler" },
   { level: 3,  xp: 250,  unlock: "Profil rozeti" },
-  { level: 4,  xp: 450,  unlock: "Ayrıntılı maç sayıları" },
-  { level: 5,  xp: 700,  unlock: "Kademe II geliştirmeler" },
-  { level: 6,  xp: 1000, unlock: "Aparat vurgu efekti" },
+  { level: 4,  xp: 450,  unlock: "Kademe II geliştirmeler" },
+  { level: 5,  xp: 700,  unlock: "Ayrıntılı maç sayıları" },
+  { level: 6,  xp: 1000, unlock: "Kademe III geliştirmeler • Aparat vurgu efekti" },
   { level: 7,  xp: 1350, unlock: "Profil rozeti II" },
-  { level: 8,  xp: 1750, unlock: "Kademe III geliştirmeler" },
+  { level: 8,  xp: 1750, unlock: "Profil rozeti III" },
   { level: 9,  xp: 2200, unlock: "Gövde aşınma kozmetiği (gelecek)" },
   { level: 10, xp: 2700, unlock: "Usta Servis unvanı" },
 ];
@@ -108,8 +108,8 @@ const CLAIMED_MATCH_LIMIT = 20;     // tekrar ödülü engelleyen maç anahtarı
 // II için aynı dalın Kademe I'i zaten alınmış olur.
 const BRANCHES = ["chassis", "module", "core"];
 const BRANCH_LABELS = { chassis: "Gövde", module: "Aparat", core: "Çekirdek" };
-const TIER_COSTS = [60, 120, 220];       // Kademe I / II / III Hurda maliyeti
-const TIER_LEVEL_GATES = [2, 5, 8];      // Kademe I / II / III Servis Seviyesi kapısı
+const TIER_COSTS = [60, 65, 70];        // Kademe I / II / III Hurda maliyeti
+const TIER_LEVEL_GATES = [2, 4, 6];      // Kademe I / II / III Servis Seviyesi kapısı
 const MAX_TIER = 3;
 
 // Maç ödülü tabanları ve çarpanları (yalnız bilgisayara karşı mod).

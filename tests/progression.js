@@ -15,7 +15,7 @@ const FILES = ["i18n.js", "characters.js", "progression.js", "profile.js", "part
 const bundle =
   FILES.map((f) => fs.readFileSync(path.join(JS_DIR, f), "utf8")).join("\n;\n") +
   "\n;globalThis.__P = { CHARACTERS, SERVICE_LEVELS, MAX_SERVICE_XP, MAX_TIER, START_SCRAP, BRANCHES, BRANCH_LABELS, TIER_COSTS, TIER_LEVEL_GATES, REWARD_BASE, DIFFICULTY_MULTIPLIER, levelForXp, xpForLevel, nextLevelXp, levelUpMessage, calculateMatchReward, resolveRobotBuild, upgradeEffectText, robotUpgradeSummary, totalTiers, sanitizeUpgrades, nextUpgradeStep, toSafeInt, defaultProfile, defaultRobotProgress, normalizeProfile, loadProfile, saveProfile, getRobotProgress, grantMatchReward, purchaseUpgrade, PROFILE_KEY, CLAIMED_MATCH_LIMIT, createSessionId, " +
-  "PROFILE_SCHEMA_VERSION, MAX_ARENA_STAGE, DEFAULT_UNLOCKED_ROBOTS, ACCOUNT_LEVELS, ROBOT_PRICES, levelForAccountXp, xpForAccountLevel, nextAccountLevelXp, accountLevelUpBonus, accountLevelTitle, robotPriceSpec, isRobotUnlocked, canUnlockRobot, unlockRobot };";
+  "PROFILE_SCHEMA_VERSION, MAX_ARENA_STAGE, DEFAULT_UNLOCKED_ROBOTS, ACCOUNT_LEVELS, MAX_ACCOUNT_XP, ROBOT_PRICES, levelForAccountXp, xpForAccountLevel, nextAccountLevelXp, accountLevelUpBonus, accountLevelTitle, robotPriceSpec, isRobotUnlocked, canUnlockRobot, unlockRobot, PROFILE_CORRUPT_BACKUP_KEY, PARTS, partById };";
 
 const sandbox = { Math, Date, console, JSON, Set, Map, Array, Object, Number, String, isFinite, parseInt };
 sandbox.globalThis = sandbox;
@@ -117,17 +117,17 @@ group("Ödül formülü");
 group("Kademe sözleşmesi ve önkoşullar");
 {
   check("dal etiketleri Türkçe", P.BRANCH_LABELS.chassis === "Gövde" && P.BRANCH_LABELS.module === "Aparat" && P.BRANCH_LABELS.core === "Çekirdek");
-  check("kademe maliyetleri sırasıyla 60/120/220", P.TIER_COSTS.join(",") === "60,120,220");
-  check("kademe seviye kapıları 2/5/8", P.TIER_LEVEL_GATES.join(",") === "2,5,8");
+  check("kademe maliyetleri sırasıyla 60/65/70", P.TIER_COSTS.join(",") === "60,65,70");
+  check("kademe seviye kapıları 2/4/6", P.TIER_LEVEL_GATES.join(",") === "2,4,6");
   const fresh = P.defaultRobotProgress();
   const s1 = P.nextUpgradeStep(fresh, "chassis");
   check("Kademe I önkoşulu doğru", s1.ok && s1.nextTier === 1 && s1.cost === 60 && s1.requiredLevel === 2);
   const t2 = { upgrades: { chassis: 1, module: 0, core: 0 } };
   const s2 = P.nextUpgradeStep(t2, "chassis");
-  check("Kademe II önkoşulu doğru", s2.ok && s2.nextTier === 2 && s2.cost === 120 && s2.requiredLevel === 5);
+  check("Kademe II önkoşulu doğru", s2.ok && s2.nextTier === 2 && s2.cost === 65 && s2.requiredLevel === 4);
   const t3 = { upgrades: { chassis: 2, module: 0, core: 0 } };
   const s3 = P.nextUpgradeStep(t3, "chassis");
-  check("Kademe III önkoşulu doğru", s3.ok && s3.nextTier === 3 && s3.cost === 220 && s3.requiredLevel === 8);
+  check("Kademe III önkoşulu doğru", s3.ok && s3.nextTier === 3 && s3.cost === 70 && s3.requiredLevel === 6);
   const maxed = { upgrades: { chassis: 3, module: 0, core: 0 } };
   check("maksimum kademede MAX_TIER", P.nextUpgradeStep(maxed, "chassis").reason === "MAX_TIER");
   check("geçersiz dal reddedilir", P.nextUpgradeStep(fresh, "kanat").reason === "INVALID_BRANCH");
@@ -299,8 +299,12 @@ group("Profil şeması ve doğrulama");
   check("kayıt yazılıp geri okunabilir", saved && loaded.profile.scrap === 200 && loaded.storageOk === true);
   check("kayıt güncelleme zamanı yazılır", loaded.profile.updatedAt > 0);
 
-  const corrupt = P.loadProfile(makeStorage({ [P.PROFILE_KEY]: "{bozuk json" }));
-  check("bozuk JSON oyunu durdurmaz", corrupt.profile.scrap === 200 && corrupt.corrupt === true);
+  const corruptStore = makeStorage({ [P.PROFILE_KEY]: "{bozuk json" });
+  const corrupt = P.loadProfile(corruptStore);
+  check("bozuk JSON oyunu durdurmaz", corrupt.profile.scrap === 200 && corrupt.corrupt === true && corrupt.backupSaved === true);
+  check("bozuk JSON ham veriyi yedek anahtarda saklar", corruptStore.getItem(P.PROFILE_CORRUPT_BACKUP_KEY) === "{bozuk json");
+  P.saveProfile(corrupt.profile, corruptStore);
+  check("sonraki saveProfile yedek anahtarı ezmez", corruptStore.getItem(P.PROFILE_CORRUPT_BACKUP_KEY) === "{bozuk json" && JSON.parse(corruptStore.getItem(P.PROFILE_KEY)).version === 8);
   check("kayıt yoksa varsayılan üretilir", P.loadProfile(makeStorage()).profile.scrap === 200);
 
   const broken = P.loadProfile(brokenStorage());
@@ -365,21 +369,21 @@ group("Satın alma");
   check("kaynak profil mutasyona uğramaz", rich.scrap === 1000 && rich.robots.kopek.upgrades.chassis === 0);
 
   const gate2 = P.purchaseUpgrade(ok1.profile, "kopek", "chassis");
-  check("Kademe II için Sv. 5 gerekir", !gate2.ok && gate2.reason === "LEVEL_REQUIRED" && gate2.requiredLevel === 5);
+  check("Kademe II için Sv. 4 gerekir", !gate2.ok && gate2.reason === "LEVEL_REQUIRED" && gate2.requiredLevel === 4);
 
-  const lvl5 = P.normalizeProfile({ version: 1, scrap: 1000, robots: { kopek: { xp: 700, upgrades: { chassis: 1 } } } });
-  const ok2 = P.purchaseUpgrade(lvl5, "kopek", "chassis");
-  check("Kademe II satın alınır", ok2.ok && ok2.newTier === 2 && ok2.cost === 120 && ok2.profile.scrap === 880);
+  const lvl4 = P.normalizeProfile({ version: 1, scrap: 1000, robots: { kopek: { xp: 450, upgrades: { chassis: 1 } } } });
+  const ok2 = P.purchaseUpgrade(lvl4, "kopek", "chassis");
+  check("Kademe II satın alınır", ok2.ok && ok2.newTier === 2 && ok2.cost === 65 && ok2.profile.scrap === 935);
 
-  const lvl8 = P.normalizeProfile({ version: 1, scrap: 1000, robots: { kopek: { xp: 1750, upgrades: { chassis: 2 } } } });
-  const ok3 = P.purchaseUpgrade(lvl8, "kopek", "chassis");
-  check("Kademe III satın alınır", ok3.ok && ok3.newTier === 3 && ok3.cost === 220 && ok3.profile.scrap === 780);
+  const lvl6 = P.normalizeProfile({ version: 1, scrap: 1000, robots: { kopek: { xp: 1000, upgrades: { chassis: 2 } } } });
+  const ok3 = P.purchaseUpgrade(lvl6, "kopek", "chassis");
+  check("Kademe III satın alınır", ok3.ok && ok3.newTier === 3 && ok3.cost === 70 && ok3.profile.scrap === 930);
   check("maksimum kademeden sonra MAX_TIER", P.purchaseUpgrade(ok3.profile, "kopek", "chassis").reason === "MAX_TIER");
 
-  // Üç dal bağımsız ilerler; toplam maliyet 1200.
-  let all = P.normalizeProfile({ version: 1, scrap: 1200, robots: { kopek: { xp: P.MAX_SERVICE_XP } } });
+  // Üç dal bağımsız ilerler; toplam maliyet 585.
+  let all = P.normalizeProfile({ version: 1, scrap: 585, robots: { kopek: { xp: P.MAX_SERVICE_XP } } });
   for (const branch of P.BRANCHES) for (let t = 0; t < 3; t++) { const r = P.purchaseUpgrade(all, "kopek", branch); all = r.profile; }
-  check("üç dalın tamamı 1200 Hurda tutar", all.scrap === 0 && P.totalTiers(all.robots.kopek) === 9);
+  check("üç dalın tamamı 585 Hurda tutar", all.scrap === 0 && P.totalTiers(all.robots.kopek) === 9);
 
   const brokenPurchase = P.purchaseUpgrade(robotProfile("kopek", 100, 1000), "kopek", "chassis", brokenStorage());
   check("depolama kapalıysa satın alma oturumda geçerli kalır", brokenPurchase.ok && brokenPurchase.persisted === false && brokenPurchase.profile.robots.kopek.upgrades.chassis === 1);
@@ -423,6 +427,41 @@ group("Hesap Seviyesi & Robot Satın Alma");
   });
   check("combat ödülleri hesaplanır", combatReward.combatScrap > 0 && combatReward.scrap > combatReward.baseScrap);
   check("kill primi doğru", combatReward.details.kills === 2);
+
+  // ECONOMY-2 (#18): Lv1-20 progression income vs robot roster sinks
+  let simProf = P.defaultProfile();
+  let simIdx = 0;
+  while (simProf.accountXp < P.MAX_ACCOUNT_XP && simIdx < 500) {
+    const res = P.grantMatchReward(simProf, {
+      matchKey: `sim:${simIdx++}`,
+      robotId: "kopek",
+      result: "win",
+      difficulty: "normal",
+      opponentCount: 1,
+      combat: { kills: 1, damageDealt: 120, directHits: 1, firstBlood: true, clutch: false },
+    });
+    simProf = res.profile;
+  }
+  const tierCosts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  const tierCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  for (const [id, spec] of Object.entries(P.ROBOT_PRICES)) {
+    if (spec.tier >= 1 && spec.tier <= 4) {
+      tierCosts[spec.tier] += spec.price;
+      tierCounts[spec.tier] += 1;
+    }
+  }
+  const totalRosterCost = tierCosts[1] + tierCosts[2] + tierCosts[3] + tierCosts[4];
+  const t12Cost = tierCosts[1] + tierCosts[2];
+  const halfT34Cost = 5 * P.ROBOT_PRICES.ayi.price + 4 * P.ROBOT_PRICES.aslan.price;
+  check("Lv1-20 Normal 1v1 geliri kadronun en az %50'sini karşılar", simProf.scrap >= totalRosterCost * 0.5, `scrap=${simProf.scrap} total=${totalRosterCost}`);
+  check("Lv1-20 geliri tüm T1-T2 + T3-T4 yarısını açar", simProf.scrap >= t12Cost + halfT34Cost, `scrap=${simProf.scrap} need=${t12Cost + halfT34Cost}`);
+
+  // ECONOMY-4 (#20): per-robot upgrade branch cost vs two mid-tier parts
+  const branchFullCost = P.TIER_COSTS[0] + P.TIER_COSTS[1] + P.TIER_COSTS[2];
+  const twoModulePartsCost = P.partById("asiri_yuk_bobini").price + P.partById("yedek_yukleyici").price;
+  const corePartsCost = P.partById("namlu_aparati").price + P.partById("sogutucu_radyator").price + P.partById("yay_takozlari").price;
+  check("tam dal maliyeti iki orta seviye modül parçasından pahalı değildir", branchFullCost <= twoModulePartsCost, `branch=${branchFullCost} parts=${twoModulePartsCost}`);
+  check("tam çekirdek dalı eşdeğer parça setiyle rekabetçidir", branchFullCost <= corePartsCost + 10, `branch=${branchFullCost} parts=${corePartsCost}`);
 }
 
 // ── Özet ────────────────────────────────────────────────────────────────────

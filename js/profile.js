@@ -7,11 +7,13 @@
  */
 
 const PROFILE_KEY = "dokumhane9_profile";
+const PROFILE_CORRUPT_BACKUP_KEY = "dokumhane9_profile_corrupt_bak";
 
 // localStorage yoksa (veya erişilemiyorsa) oturumluk bellek yedeği. Oyun bu
 // durumda da oynanır; yalnız kayıt kalıcı olmaz.
 let _storageCache;
 let _storageWarningShown = false;
+let _corruptWarningShown = false;
 
 function _storage() {
   if (_storageCache !== undefined) return _storageCache;
@@ -37,6 +39,20 @@ function notifyStorageFailure() {
   const el = document.getElementById("storage-warning");
   if (!el) return;
   el.textContent = t("storage.warning", "İlerleme bu oturumda saklanamadı.");
+  el.classList.remove("hidden");
+}
+
+// Show a one-time warning when the saved profile failed to parse as JSON.
+function notifyCorruptProfile() {
+  if (_corruptWarningShown) return;
+  _corruptWarningShown = true;
+  if (typeof DIAG !== "undefined") DIAG.record("storage", "profile_corrupt");
+  if (typeof document === "undefined" || !document || typeof document.getElementById !== "function") return;
+  const el = document.getElementById("storage-warning");
+  if (!el) return;
+  el.textContent = typeof t === "function"
+    ? t("storage.warning", "İlerleme bu oturumda saklanamadı.")
+    : "İlerleme bu oturumda saklanamadı.";
   el.classList.remove("hidden");
 }
 
@@ -260,8 +276,16 @@ function loadProfile(storage) {
   try {
     return { profile: normalizeProfile(JSON.parse(raw)), storageOk: true };
   } catch (_) {
-    // Bozuk JSON: bellekte yok say, varsayılanla devam et.
-    return { profile: defaultProfile(), storageOk: true, corrupt: true };
+    // Preserve corrupt raw payload in a separate backup key before returning fresh profile.
+    let backupSaved = false;
+    try {
+      store.setItem(PROFILE_CORRUPT_BACKUP_KEY, raw);
+      backupSaved = true;
+    } catch (_) {
+      backupSaved = false;
+    }
+    notifyCorruptProfile();
+    return { profile: defaultProfile(), storageOk: true, corrupt: true, backupSaved };
   }
 }
 
