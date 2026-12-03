@@ -2205,8 +2205,9 @@ group("Atölye akışı ve sayfalama");
     createElement: () => fakeEl(),
     documentElement: { style: { setProperty() {} } },
   };
+  const workshopTexts = [];
   const ctx2 = Object.assign(mockCtx(), {
-    fillText() {}, setLineDash() {}, strokeRect() {}, createLinearGradient: () => ({ addColorStop() {} }),
+    fillText(text) { workshopTexts.push(String(text)); }, setLineDash() {}, strokeRect() {}, createLinearGradient: () => ({ addColorStop() {} }),
     globalAlpha: 1, font: "", textAlign: "", textBaseline: "",
   });
 
@@ -2225,14 +2226,22 @@ group("Atölye akışı ve sayfalama");
 
   wg.openWorkshop();
   check("atölye durumu açılır", wg.state === "WORKSHOP" && wg.workshopSelectedId === M.CHARACTERS[0].id);
-  check("34 robot 3 sayfada sayfalanır", Math.ceil(M.CHARACTERS.length / 12) === 3);
-  check("son robot üçüncü sayfada", wg._workshopPageOf(M.CHARACTERS[M.CHARACTERS.length - 1].id) === 2);
+  check("34 robots across four pages of nine", Math.ceil(M.CHARACTERS.length / 9) === 4);
+  check("last robot is on page four", wg._workshopPageOf(M.CHARACTERS[M.CHARACTERS.length - 1].id) === 3);
 
   let renderOk = true;
   try { M.Game.prototype.renderWorkshop.call(wg, ctx2); } catch (e) { renderOk = false; console.error(e); }
   check("atölye ekranı hatasız çizilir", renderOk);
 
   // Satın alma: seviye yetersizken bakiye değişmez, uygun olduğunda uygulanır.
+  check("robot cards show current combat stats", workshopTexts.some((text) => /C 110 · Z %15 · H %100/.test(text)));
+  check("selected robot skill row shows its name and cooldown",
+    workshopTexts.some((text) => /Acil Onarım · 4 tur bekleme/.test(text)) && !!wg._workshopSkillInfoRect);
+  wg.handleWorkshopClick(wg._workshopSkillInfoRect.x + 5, wg._workshopSkillInfoRect.y + 5);
+  workshopTexts.length = 0;
+  M.Game.prototype.renderWorkshop.call(wg, ctx2);
+  check("skill info button opens the description tooltip", !!wg.workshopSkillInfoOpen && workshopTexts.some((text) => /25 can kazan/.test(text)));
+  wg.handleWorkshopClick(wg._workshopSkillInfoRect.x + 5, wg._workshopSkillInfoRect.y + 5);
   const beforeScrap = wg.profile.scrap;
   wg.handleWorkshopKey({ key: "Enter", code: "Enter", preventDefault() {} });
   check("kilitli dalda Enter bakiyeyi değiştirmez", wg.profile.scrap === beforeScrap);
@@ -2261,16 +2270,37 @@ group("Atölye akışı ve sayfalama");
 
   // Responsive yerleşim testleri: farklı ekran genişliklerinde sütun ve panel dengesi
   const l960 = wg.workshopLayout();
-  check("W=960: 4 sütun x 4 satır (16 robot/sayfa)", l960.cols === 4 && l960.rows === 4 && l960.perPage === 16);
+  check("W=960: 3 columns x 3 rows (9 robots/page)", l960.cols === 3 && l960.rows === 3 && l960.perPage === 9);
   check("W=960: sağ panel genişliği ferah", l960.rw >= 420 && l960.gridW >= 440);
+  wg.workshopPage = 3;
+  M.Game.prototype.renderWorkshop.call(wg, ctx2);
+  check("last page contains the remaining seven robots", (wg._workshopCardRects || []).length === 7);
+  wg.workshopPage = 0;
+
+  wg.profile = M.normalizeProfile({ version: 8, scrap: 1000, accountXp: 0 });
+  wg.workshopSelectedId = M.CHARACTERS.find((character) => character.id === "kedi").id;
+  wg.workshopMode = "parts";
+  wg._workshopBranchRects = [{ x: 0, y: 0, w: 10, h: 10, branch: "chassis" }];
+  wg._workshopSlotRects = [{ x: 0, y: 0, w: 10, h: 10, slot: "body" }];
+  M.Game.prototype.renderWorkshop.call(wg, ctx2);
+  check("locked robot has no upgrade or parts hit targets",
+    wg._workshopBranchRects.length === 0 && wg._workshopSlotRects.length === 0 && wg._workshopActionRect.isUnlockBtn);
+  const unlockAction = wg._workshopActionRect;
+  wg.handleWorkshopClick(unlockAction.x + unlockAction.w / 2, unlockAction.y + unlockAction.h / 2);
+  check("locked robot can be purchased from the workshop detail panel",
+    M.isRobotUnlocked(wg.profile, "kedi") && wg.profile.scrap === 550);
+  wg.profile = M.defaultProfile();
+  wg.workshopSelectedId = M.CHARACTERS[0].id;
+  wg.workshopMode = "upgrades";
+  M.Game.prototype.renderWorkshop.call(wg, ctx2);
 
   wg.W = 735; // 4:3 en-boy oranı (kullanıcı ekran görüntüsü)
   const l735 = wg.workshopLayout();
-  check("W=735: 3 sütun x 4 satır (12 robot/sayfa)", l735.cols === 3 && l735.rows === 4 && l735.perPage === 12);
+  check("W=735: 3 columns x 3 rows (9 robots/page)", l735.cols === 3 && l735.rows === 3 && l735.perPage === 9);
   check("W=735: sol ızgara ve sağ panel dengeli", Math.abs(l735.gridW - l735.rw) <= 25 && l735.rw >= 320);
   let render735Ok = true;
   try { M.Game.prototype.renderWorkshop.call(wg, ctx2); } catch (e) { render735Ok = false; console.error(e); }
-  check("W=735: atölye hatasız çizilir", render735Ok && (wg._workshopCardRects || []).length === 12);
+  check("W=735: renders exactly nine robot cards", render735Ok && (wg._workshopCardRects || []).length === 9);
   check("W=735: sol ve sağ alt hizaları eşit", (wg._workshopPageRects || [])[0] && (wg._workshopPageRects[0].y + wg._workshopPageRects[0].h === l735.gy + l735.panelH));
 
   wg.W = 648; // minimum izin verilen en-boy oranı (1.2)
@@ -2282,7 +2312,7 @@ group("Atölye akışı ve sayfalama");
 
   wg.W = 1260; // 21:9 ultrawide
   const l1260 = wg.workshopLayout();
-  check("W=1260: içerik ortalanır (kenar boşlukları dengeli)", l1260.cols === 4 && l1260.startX >= 80 && l1260.totalW <= 1040);
+  check("W=1260: centered 3-column grid", l1260.cols === 3 && l1260.startX >= 80 && l1260.totalW <= 1040);
   let render1260Ok = true;
   try { M.Game.prototype.renderWorkshop.call(wg, ctx2); } catch (e) { render1260Ok = false; console.error(e); }
   check("W=1260: atölye hatasız çizilir", render1260Ok);
@@ -2347,7 +2377,7 @@ group("Atölye parça takma");
   try { M.Game.prototype.renderWorkshop.call(pwg, ctx2); } catch (e) { ok = false; console.error(e); }
   check("parça modu hatasız çizilir", ok);
   check("parça modunda 8 alt yuva hücresi (4 yuva × 2)", (pwg._workshopSlotRects || []).length === 8, `= ${(pwg._workshopSlotRects || []).length}`);
-  check("parça modunda dal paneli yok", (pwg._workshopBranchRects || []).length === 3 && pwg._workshopSlotRects.length === 8);
+  check("parça modunda dal paneli yok", (pwg._workshopBranchRects || []).length === 0 && pwg._workshopSlotRects.length === 8);
   M.Game.prototype.switchWorkshopMode.call(pwg, "upgrades");
   M.Game.prototype.switchWorkshopMode.call(pwg, "parts");
   check("yuvada takılı parça listede görünür (kask→—, gövde→yama)",

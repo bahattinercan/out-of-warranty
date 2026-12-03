@@ -32,11 +32,11 @@ const CS_ROWS = 2;
 const MS_COLS = 3;
 const MS_ROWS = 2;
 
-// Atölye grid düzeni: 4 sütun × 4 satır = sayfa başına 16 robot (dar ekranda 3 sütun × 4 satır = 12 robot).
+// Atölye grid düzeni: tüm ekranlarda 3 sütun × 3 satır = sayfa başına 9 robot.
 // WS_PANEL_H, sağdaki detay panelinin sabit yüksekliğidir; üç dal paneli ve
 // eylem düğmesi bu kutunun içinde kalır.
-const WS_COLS = 4;
-const WS_ROWS = 4;
+const WS_COLS = 3;
+const WS_ROWS = 3;
 const WS_PANEL_H = 440;
 const WS_FX_DURATION = 0.6; // satın alma sonrası montaj parıltısı (saniye)
 const WS_NOTICE_DURATION = 2.2; // takma/sökme geri bildirim yazısı (saniye)
@@ -1608,9 +1608,8 @@ class Game {
   // yerleşimi. Sol ızgara (robot kartları ve sayfalama) ile sağ detay paneli
   // (seviye/geliştirme/parçalar) arasındaki dengeyi sağlar.
   //
-  // Standart genişlikte (W=960) 4 sütun x 4 satır = 16 robot/sayfa korunur.
-  // Dar ekranda (W < 760, örn. 4:3 veya tablet) kart okunabilirliği için 3 sütun
-  // x 4 satır = 12 robot/sayfa seçilir ve sağ panel sıkışmaz.
+  // Her genişlikte 3 sütun x 3 satır = 9 robot/sayfa kullanılır.
+  // Kart yüksekliği kalan panel alanından türetilir; 3 satır sol paneli dengeli doldurur.
   // Çok geniş ekranlarda (örn. 21:9 ultrawide) aşırı yayılmayı önlemek için içerik
   // ortalanır.
   workshopLayout() {
@@ -1625,32 +1624,29 @@ class Game {
     const totalW = Math.min(W - margin * 2, maxTotalW);
     const startX = Math.round((W - totalW) / 2);
 
-    let cols = 4;
-    if (totalW < 500) cols = 2;
-    else if (totalW < 760) cols = 3;
-
+    const cols = WS_COLS;
     const rows = WS_ROWS;
     const perPage = cols * rows;
 
     const minRw = Math.min(300, Math.floor(totalW * 0.46));
-    const splitRatio = cols === 4 ? 0.51 : cols === 3 ? 0.49 : 0.46;
+    const splitRatio = 0.50;
     let targetGridW = Math.round((totalW - colGap) * splitRatio);
     if (totalW - colGap - targetGridW < minRw) {
       targetGridW = totalW - colGap - minRw;
     }
 
     const cardGap = Math.max(6, Math.min(8, Math.round(targetGridW * 0.018)));
+    const panelH = Math.min(WS_PANEL_H, H - gy - 20);
+    const cardH = Math.max(70, Math.floor((panelH - 30 - 16 - (rows - 1) * cardGap) / rows));
     const cardW = Math.floor((targetGridW - (cols - 1) * cardGap) / cols);
     const gridW = cols * cardW + (cols - 1) * cardGap;
     const gx = startX;
 
     const rx = gx + gridW + colGap;
     const rw = totalW - gridW - colGap;
-    const panelH = Math.min(WS_PANEL_H, H - gy - 20);
-
     return {
       gx, gy, gridW, cols, rows, perPage,
-      cardW, cardH: 92, cardGap,
+      cardW, cardH, cardGap,
       rx, rw, panelH, colGap,
       startX, totalW
     };
@@ -1822,6 +1818,12 @@ class Game {
   handleWorkshopKey(e) {
     if (this.state !== "WORKSHOP") return false;
     const mode = this.workshopMode === "parts" ? "parts" : "upgrades";
+    if (!isRobotUnlocked(this.profile, this.workshopSelectedId)) {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { this.changeWorkshopPage(-1); return true; }
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { this.changeWorkshopPage(1); return true; }
+      if (e.key === "Enter" || e.code === "Space") { e.preventDefault(); this.purchaseWorkshopUpgrade(); return true; }
+      return true;
+    }
     // Mod değiştirme: 1/2 (pazar sekmeleriyle aynı dil) veya Tab.
     if (e.key === "1") { this.switchWorkshopMode("upgrades"); return true; }
     if (e.key === "2") { this.switchWorkshopMode("parts"); return true; }
@@ -1942,6 +1944,7 @@ class Game {
       const cy = gy + row * (cardH + gap);
       this._workshopCardRects.push({ x: cx, y: cy, w: cardW, h: cardH, ch });
       const up = getRobotProgress(this.profile, ch.id);
+      const build = resolveRobotBuild(ch, up, { upgradesEnabled: true });
       const selected = ch.id === this.workshopSelectedId;
       const hovered = mx >= cx && mx <= cx + cardW && my >= cy && my <= cy + cardH;
 
@@ -1960,17 +1963,18 @@ class Game {
       ctx.fillRect(cx + 6, cyv + 1, cardW - 12, 2);
 
       const cardSplash = typeof assetImage === "function" ? assetImage("splashes/" + ch.id) : null;
+      const splashSize = Math.min(100, cardW - 12, cardH - 54);
+      const textBandY = cyv + cardH - 50;
       if (cardSplash) {
-        const splashSize = Math.min(56, cardW - 12, cardH - 36);
         const splashX = cx + (cardW - splashSize) / 2;
         const splashY = cyv + 2;
         ctx.drawImage(cardSplash, splashX, splashY, splashSize, splashSize);
         ctx.fillStyle = "rgba(8, 12, 18, 0.82)";
-        _csRoundRect(ctx, cx + 4, cyv + 57, cardW - 8, cardH - 60, 3);
+        _csRoundRect(ctx, cx + 4, textBandY, cardW - 8, cardH - (textBandY - cyv) - 3, 3);
         ctx.fill();
       } else {
         drawRobot(ctx, {
-          cx: cx + cardW / 2, cy: cyv + 31, r: 15, facing: 1, charDef: ch,
+          cx: cx + cardW / 2, cy: cyv + 2 + splashSize / 2, r: Math.min(23, splashSize * 0.32), facing: 1, charDef: ch,
           timeMs: this.renderTimeMs || 0, motion: { vx: 0, vy: 0, onGround: true },
           upgradeVisuals: { attachmentGlow: sanitizeUpgrades(up).module >= 3 },
           parts: up.loadout,
@@ -1981,10 +1985,17 @@ class Game {
       ctx.font = uiTextFont(Math.min(12, Math.max(10.5, Math.round(cardW * 0.11))), 700);
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
-      ctx.fillText(ch.label, cx + cardW / 2, cyv + 59, cardW - 8);
+      ctx.fillText(ch.label, cx + cardW / 2, textBandY + 2, cardW - 8);
       ctx.fillStyle = "#9fb6c9";
       ctx.font = uiTextFont(Math.min(9, Math.max(8.5, Math.round(cardW * 0.085))));
-      ctx.fillText(t("workshop.robotCardMeta", "Sv. {level} • {tiers}/9", { level: levelForXp(up.xp), tiers: totalTiers(up) }), cx + cardW / 2, cyv + 74, cardW - 8);
+      ctx.fillText(t("workshop.robotCardMeta", "Sv. {level} • {tiers}/9", { level: levelForXp(up.xp), tiers: totalTiers(up) }), cx + cardW / 2, textBandY + 18, cardW - 8);
+      ctx.fillStyle = "#8fd9c4";
+      ctx.font = uiTextFont(Math.min(8.5, Math.max(7.5, Math.round(cardW * 0.08))));
+      ctx.fillText(t("workshop.cardCombatStats", "C {hp} · Z %{armor} · H %{damage}", {
+        hp: build.maxHp,
+        armor: Math.round(build.armor * 100),
+        damage: Math.round(ch.dmgMult * build.weaponDamageMult * 100),
+      }), cx + cardW / 2, textBandY + 33, cardW - 8);
 
       // Kilitli kart simgesi
       if (!isRobotUnlocked(this.profile, ch.id)) {
@@ -2026,6 +2037,7 @@ class Game {
     const rx = L.rx, rw = L.rw, panelH = L.panelH;
     const def = CHARACTERS.find((c) => c.id === this.workshopSelectedId) || CHARACTERS[0];
     const up = getRobotProgress(this.profile, def.id);
+    const build = resolveRobotBuild(def, up, { upgradesEnabled: true });
     const level = levelForXp(up.xp);
     const nextXp = nextLevelXp(level);
     const curXp = up.xp - xpForLevel(level);
@@ -2075,7 +2087,7 @@ class Game {
     }), infoX, gy + 65, infoW);
 
     const barPad = Math.max(14, Math.round(rw * 0.05));
-    const barX = rx + barPad, barW = rw - barPad * 2, barY = gy + 144;
+    const barX = rx + barPad, barW = rw - barPad * 2, barY = gy + 170;
     const heroBarX = infoX, heroBarW = infoW, heroBarY = gy + 91;
     ctx.fillStyle = "#1e2a38";
     ctx.fillRect(heroBarX, heroBarY, heroBarW, 7);
@@ -2089,17 +2101,69 @@ class Game {
     ctx.font = uiTitleFont(Math.round(Math.min(15, Math.max(11, infoW * 0.055)) + 3 * pulse));
     ctx.textAlign = "left";
     ctx.fillText(t("common.scrap", "Hurda: {scrap}", { scrap }), infoX, gy + 105, infoW);
-    if (level >= 4) {
-      ctx.fillStyle = "#8fa8ba";
-      ctx.font = uiTextFont(Math.min(10, Math.max(8, Math.round(infoW * 0.036))));
-      ctx.fillText(t("workshop.stats", "Maç {matches} • Galibiyet {wins}", { matches: up.stats.matches, wins: up.stats.wins }), infoX, gy + 125, infoW);
-    }
 
     // Mod sekmeleri (sağ panelin tepesi): GELİŞTİRME ↔ PARÇALAR. İki modda da
     // görünür; pazar sekmeleriyle aynı dil (1/2 ve Tab tuşları da çalışır).
+    const skill = build.skill || def.skill;
+    const statY = gy + 124, statH = 30, statGap = 6;
+    const statW = (infoW - statGap * 2) / 3;
+    const combatStats = [
+      { label: t("workshop.stat.hp", "CAN"), value: String(build.maxHp), color: "#63e6be" },
+      { label: t("workshop.stat.armor", "ZIRH"), value: `${Math.round(build.armor * 100)}%`, color: "#8ed7ff" },
+      { label: t("workshop.stat.damage", "HASAR"), value: `${Math.round(def.dmgMult * build.weaponDamageMult * 100)}%`, color: "#ffd166" },
+    ];
+    combatStats.forEach((stat, i) => {
+      const sx = infoX + i * (statW + statGap);
+      _csPanel(ctx, sx, statY, statW, statH, {
+        variant: "control", accent: stat.color, rivets: false,
+        fillTop: "rgba(15, 28, 38, 0.94)", fillBottom: "rgba(10, 19, 27, 0.94)",
+      });
+      ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillStyle = "#91a9b8";
+      ctx.font = uiTextFont(Math.min(8, Math.max(7, infoW * 0.025)), 700);
+      ctx.fillText(stat.label, sx + 8, statY + 4, statW - 14);
+      ctx.fillStyle = stat.color;
+      ctx.font = uiTitleFont(Math.min(13, Math.max(10, infoW * 0.041)), 700);
+      ctx.fillText(stat.value, sx + 8, statY + 14, statW - 14);
+    });
+    if (skill) {
+      const skillY = statY + statH + 8;
+      const infoRect = { x: infoX + infoW - 25, y: skillY + 2, w: 22, h: 22 };
+      this._workshopSkillInfoRect = infoRect;
+      const infoHovered = mx >= infoRect.x && mx <= infoRect.x + infoRect.w && my >= infoRect.y && my <= infoRect.y + infoRect.h;
+      _csPanel(ctx, infoX, skillY, infoW, 28, {
+        variant: "control", accent: infoHovered || this.workshopSkillInfoOpen ? "#63e6be" : "#3d5968",
+        hover: infoHovered, rivets: false,
+        fillTop: "rgba(18, 36, 45, 0.96)", fillBottom: "rgba(11, 25, 33, 0.96)",
+      });
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#d9fff2";
+      ctx.font = uiTextFont(Math.min(11, Math.max(9, infoW * 0.035)), 700);
+      ctx.fillText(t("workshop.skillLine", "{name} · {cooldown} tur bekleme", {
+        name: t(`char.${def.id}.skill.label`, skill.label), cooldown: skill.cooldown,
+      }), infoX + 9, skillY + 14, infoW - 43);
+      ctx.beginPath(); ctx.arc(infoRect.x + infoRect.w / 2, infoRect.y + infoRect.h / 2, 8, 0, Math.PI * 2);
+      ctx.fillStyle = infoHovered || this.workshopSkillInfoOpen ? "#63e6be" : "#35505d"; ctx.fill();
+      ctx.fillStyle = "#07151b"; ctx.font = uiTitleFont(11, 700); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("i", infoRect.x + infoRect.w / 2, infoRect.y + infoRect.h / 2 + 0.5);
+      this._workshopSkillTooltip = {
+        visible: infoHovered || !!this.workshopSkillInfoOpen,
+        title: t(`char.${def.id}.skill.label`, skill.label),
+        desc: t(`char.${def.id}.skill.desc`, skill.desc),
+        x: infoX, y: skillY + 36, w: Math.min(infoW, 280), h: 62,
+      };
+    } else {
+      this._workshopSkillInfoRect = null;
+      this._workshopSkillTooltip = null;
+    }
+
     this._renderWorkshopModeTabs(ctx, rx, gy, rw, mx, my);
 
     const isDefUnlocked = isRobotUnlocked(this.profile, def.id);
+    this._workshopBranchRects = [];
+    this._workshopSlotRects = [];
+    this._workshopPartRects = [];
+    this._workshopActionRect = null;
     if (!isDefUnlocked) {
       const spec = robotPriceSpec(def.id);
       const accXp = this.profile ? this.profile.accountXp : 0;
@@ -2231,6 +2295,31 @@ class Game {
     }
 
     // Geri butonu (Esc ile aynı işlev)
+    const skillTip = this._workshopSkillTooltip;
+    if (skillTip && skillTip.visible) {
+      const tipX = Math.min(skillTip.x, rx + rw - skillTip.w - 10);
+      const tipY = Math.min(skillTip.y, gy + panelH - skillTip.h - 12);
+      _csPanel(ctx, tipX, tipY, skillTip.w, skillTip.h, {
+        accent: "#63e6be", fillTop: "#172b34", fillBottom: "#0d1b23", rivets: false,
+      });
+      ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillStyle = "#b7ffe7"; ctx.font = uiTextFont(10, 700);
+      ctx.fillText(skillTip.title, tipX + 10, tipY + 8, skillTip.w - 20);
+      ctx.fillStyle = "#c0ced8"; ctx.font = uiTextFont(9.5);
+      const words = skillTip.desc.split(/\s+/);
+      const lines = [];
+      let line = "";
+      for (const word of words) {
+        const next = line ? `${line} ${word}` : word;
+        if (line && ctx.measureText(next).width > skillTip.w - 20) {
+          lines.push(line);
+          line = word;
+        } else line = next;
+      }
+      if (line) lines.push(line);
+      lines.slice(0, 2).forEach((text, i) => ctx.fillText(text, tipX + 10, tipY + 27 + i * 12));
+    }
+
     this.drawBackButton(ctx, t("common.mainMenu", "‹ Ana Menü"));
   }
 
@@ -2472,6 +2561,13 @@ class Game {
 
   handleWorkshopClick(mx, my) {
     if (this.hitBackButton(mx, my)) { SFX.uiClick(); this.closeWorkshop(); return; }
+    const skillInfo = this._workshopSkillInfoRect;
+    if (skillInfo && mx >= skillInfo.x && mx <= skillInfo.x + skillInfo.w && my >= skillInfo.y && my <= skillInfo.y + skillInfo.h) {
+      this.workshopSkillInfoOpen = !this.workshopSkillInfoOpen;
+      SFX.uiClick();
+      return;
+    }
+    this.workshopSkillInfoOpen = false;
     for (const b of this._workshopPageRects || []) {
       if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) {
         this.changeWorkshopPage(b.dir);
@@ -2493,6 +2589,11 @@ class Game {
         this.switchWorkshopMode(m.mode);
         return;
       }
+    }
+    const action = this._workshopActionRect;
+    if (action && action.isUnlockBtn && mx >= action.x && mx <= action.x + action.w && my >= action.y && my <= action.y + action.h) {
+      this.purchaseWorkshopUpgrade();
+      return;
     }
     if (this.workshopMode === "parts") {
       // Liste açıkken satırlar ve t("common.back", "‹ Geri") tıklanır.
