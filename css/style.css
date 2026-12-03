@@ -2792,6 +2792,188 @@ kbd.accent {
   white-space: nowrap;
 }
 
+/* ── UI Frame Sheet (assets/atlases/ui-frames.webp, 1024x1024) ─────────────
+   Maps fixed-size DOM chrome to UI_ATLAS.frames from js/ui-atlas.js using
+   percentage background-size (1024/w * 100%, 1024/h * 100%) and
+   background-position (x/(1024-w) * 100%, y/(1024-h) * 100%).
+
+   Selector -> UI_ATLAS.frames mapping:
+   - .overlay-card button.secondary, .settings-btn.secondary,
+     .settings-btn.danger, .settings-btn.active-mute, .settings-close,
+     #fullscreen-btn, #settings-btn, #quit-btn, #feedback-btn, #report-btn,
+     #mute-btn, #music-mute-btn
+       -> idle: button.idle (16,320,240,84)
+          hover: button.hover (272,320,240,84)
+          active: button.pressed (528,320,240,84)
+          disabled: button.disabled (784,320,224,84)
+   - .settings-tab
+       -> idle: tab (16,424,200,72), hover: button.hover, active: button.pressed,
+          disabled: button.disabled
+   - .feedback-cat-btn
+       -> idle: chip (232,424,180,64), hover: button.hover, active: button.pressed,
+          disabled: button.disabled
+   - .act-slot, .weapon-chip, .touch-btn
+       -> idle: panel.sm (848,16,160,120), hover: button.hover,
+          active/selected: button.pressed, disabled/locked: button.disabled
+   - .act-slot .slot-count, .weapon-chip .ammo-badge,
+     #settings-modal kbd, #settings-modal .st-mouse-badge
+       -> badge (428,424,160,64)
+
+   Intentionally left procedural:
+   - Primary .overlay-card button & primary .settings-btn (dark text on amber
+     plate; dark gunmetal sheet cells would drop contrast to ~1.05:1).
+   - Stretchable modal plates (.overlay-card, .settings-card, .feedback-card,
+     .orient-box) to avoid border-image/clip-path conflicts and extra assets.
+   - Sliders (#volume-slider, #music-volume-slider) & #weapon-bar scrollbar
+     (dynamic --volume-fill/--music-fill gradients, 44x44 coarse hit padding,
+     and 6px horizontal scrollbar vs 44x128 vertical scroll.thumb). */
+
+.overlay-card button.secondary,
+.settings-btn.secondary,
+.settings-btn.danger,
+.settings-btn.danger.danger-confirm,
+.settings-btn.active-mute,
+.settings-close,
+#fullscreen-btn,
+#settings-btn,
+#quit-btn,
+#feedback-btn,
+#report-btn,
+#mute-btn,
+#music-mute-btn,
+.settings-tab,
+.settings-tab.active,
+.feedback-cat-btn,
+.feedback-cat-btn.active,
+.act-slot,
+.act-slot.active,
+.weapon-chip,
+.weapon-chip.selected,
+.touch-btn,
+.touch-btn.active,
+.act-slot .slot-count,
+.weapon-chip .ammo-badge,
+#settings-modal kbd,
+#settings-modal .st-mouse-badge {
+  background-image: url("../assets/atlases/ui-frames.webp");
+  background-repeat: no-repeat;
+  background-color: transparent;
+}
+
+.overlay-card button.secondary,
+.settings-btn.secondary,
+.settings-btn.danger,
+.settings-btn.active-mute,
+.settings-close,
+#fullscreen-btn,
+#settings-btn,
+#quit-btn,
+#feedback-btn,
+#report-btn,
+#mute-btn,
+#music-mute-btn {
+  background-size: 426.6667% 1219.0476%;
+  background-position: 2.0408% 34.0426%;
+}
+
+.settings-tab {
+  background-size: 512% 1422.2222%;
+  background-position: 1.9417% 44.5378%;
+}
+
+.feedback-cat-btn {
+  background-size: 568.8889% 1600%;
+  background-position: 27.4882% 44.1667%;
+}
+
+.act-slot,
+.weapon-chip,
+.touch-btn {
+  background-size: 640% 853.3333%;
+  background-position: 98.1481% 1.7699%;
+}
+
+.act-slot .slot-count,
+.weapon-chip .ammo-badge,
+#settings-modal kbd,
+#settings-modal .st-mouse-badge {
+  background-size: 640% 1600%;
+  background-position: 49.537% 44.1667%;
+}
+
+.overlay-card button.secondary:hover:not(:disabled),
+.settings-btn.secondary:hover:not(:disabled),
+.settings-btn.danger:hover:not(:disabled),
+.settings-btn.active-mute:hover:not(:disabled),
+.settings-close:hover:not(:disabled),
+#fullscreen-btn:hover:not(:disabled),
+#settings-btn:hover:not(:disabled),
+#quit-btn:hover:not(:disabled),
+#feedback-btn:hover:not(:disabled),
+#report-btn:hover:not(:disabled),
+#mute-btn:hover:not(:disabled),
+#music-mute-btn:hover:not(:disabled),
+.settings-tab:hover:not(:disabled),
+.feedback-cat-btn:hover:not(:disabled),
+.act-slot:hover:not(:disabled):not(.locked),
+.weapon-chip:hover:not(:disabled):not(.disabled) {
+  background-size: 426.6667% 1219.0476%;
+  background-position: 34.6939% 34.0426%;
+}
+
+@media (hover: hover) {
+  .touch-btn:hover:not(:disabled) {
+    background-size: 426.6667% 1219.0476%;
+    background-position: 34.6939% 34.0426%;
+  }
+}
+
+.overlay-card button.secondary:active:not(:disabled),
+.settings-btn.secondary:active:not(:disabled),
+.settings-btn.danger:active:not(:disabled),
+.settings-btn.danger.danger-confirm,
+.settings-btn.active-mute:active:not(:disabled),
+.settings-close:active:not(:disabled),
+#fullscreen-btn:active:not(:disabled),
+#settings-btn:active:not(:disabled),
+#quit-btn:active:not(:disabled),
+#feedback-btn:active:not(:disabled),
+#report-btn:active:not(:disabled),
+#mute-btn:active:not(:disabled),
+#music-mute-btn:active:not(:disabled),
+.settings-tab.active,
+.feedback-cat-btn.active,
+.act-slot.active,
+.weapon-chip.selected,
+.touch-btn:active:not(:disabled),
+.touch-btn.active {
+  background-size: 426.6667% 1219.0476%;
+  background-position: 67.3469% 34.0426%;
+}
+
+.overlay-card button.secondary:disabled,
+.settings-btn.secondary:disabled,
+.settings-btn.danger:disabled,
+.settings-btn.active-mute:disabled,
+.settings-close:disabled,
+#fullscreen-btn:disabled,
+#settings-btn:disabled,
+#quit-btn:disabled,
+#feedback-btn:disabled,
+#report-btn:disabled,
+#mute-btn:disabled,
+#music-mute-btn:disabled,
+.settings-tab:disabled,
+.feedback-cat-btn:disabled,
+.act-slot:disabled,
+.act-slot.locked,
+.weapon-chip:disabled,
+.weapon-chip.disabled,
+.touch-btn:disabled {
+  background-size: 457.1429% 1219.0476%;
+  background-position: 98% 34.0426%;
+}
+
 /* ── Kaba işaretçi (dokunmatik) hedef boyutları: en az 44x44 CSS px ─────── */
 @media (pointer: coarse) {
   #fullscreen-btn,
