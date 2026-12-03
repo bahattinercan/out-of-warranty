@@ -110,7 +110,8 @@ try {
   const r2 = none.gameplayStart();
   const r3 = none.gameplayStop();
   const r4 = none.happytime();
-  const r5 = none.requestMidgame();
+  let midCbRes = null;
+  const r5 = none.requestMidgame((res) => { midCbRes = res; });
   const r6 = none.updateRoom({ roomId: "ABCDE" });
   const r7 = none.leftRoom();
   const r8 = none.inviteLink({ oda: "ABCDE" });
@@ -118,7 +119,8 @@ try {
   let cbRes = null;
   none.requestRewarded((res) => { cbRes = res; });
   safe = r1.ok === false && r2.ok === false && r3.ok === false && r4.ok === false &&
-    r5.ok === false && r6.ok === false && r7.ok === false &&
+    r5.ok === false && !!midCbRes && midCbRes.ok === false && midCbRes.reason === "NO_PORTAL" &&
+    r6.ok === false && r7.ok === false &&
     r8 === null && r9 === null && !!cbRes && cbRes.ok === false && cbRes.reason === "NO_PORTAL";
 } catch (e) { threw = true; }
 check("portal yokken tüm metodlar güvenli no-op", safe && !threw && none.muted() === false && noneSettingsCalls === 0);
@@ -220,6 +222,12 @@ function step3() {
     let res = null;
     portal.requestRewarded((r) => { res = r; });
     check("reklam kapalıyken istek ADS_DISABLED döner", !!res && res.reason === "ADS_DISABLED");
+    let midDisabledCalls = 0;
+    let midDisabledRes = null;
+    const midDisabled = portal.requestMidgame((r) => { midDisabledCalls++; midDisabledRes = r; });
+    check("reklam kapalıyken midgame ADS_DISABLED döner ve callback bir kez çalışır",
+      midDisabled.ok === false && midDisabled.reason === "ADS_DISABLED" &&
+      midDisabledCalls === 1 && !!midDisabledRes && midDisabledRes.reason === "ADS_DISABLED");
     check("reklam kapalıyken oyun yine aktif", portal.isActive() === true);
     step4();
   });
@@ -236,6 +244,8 @@ function step4() {
     check("Poki init başarılı", res.ok === true && res.provider === "poki");
     check("Poki init muteAudio sağlamaz ve PORTAL.muted false kalır", portal.muted() === false);
     check("Poki settings API olmadan ayar callback'i çağrılmaz", settingsCalls === 0);
+    const pokiLoadStart = portal.loadingStart();
+    check("Poki loadingStart temiz no-op (CrazyGames globali olmadan hata atmaz)", pokiLoadStart.ok === true);
     portal.loadingStop();
     portal.gameplayStart();
     portal.gameplayStop();
@@ -271,8 +281,142 @@ function step5() {
       embedded.win.self = { x: 1 };
       embedded.win.top = { x: 2 };
       check("iframe içinde tam ekran düğmesi gizlenir", embedded.inIframe() === true && embedded.hideFullscreen() === true);
-      finish();
+      step6();
     }, 5);
+  });
+}
+
+// ── 6) Midgame koruma ve cooldown sözleşmesi (PLATFORM-4) ───────────────────
+function step6() {
+  const cg = fakeCrazyGames({});
+  let now = 5000;
+  const portal = makePortal(cg.win, "?portal=crazygames", () => now);
+  portal.init().then(() => {
+    // 1) Meşgulken (BUSY) callback bir kez çağrılır
+    let rewardedDone = 0;
+    portal.requestRewarded(() => { rewardedDone++; });
+    let busyCalls = 0;
+    let busyRes = null;
+    const busyRet = portal.requestMidgame((r) => { busyCalls++; busyRes = r; });
+    check("reklam sürerken midgame BUSY döner ve callback bir kez çalışır",
+      busyRet.ok === false && busyRet.reason === "BUSY" && busyCalls === 1 && !!busyRes && busyRes.reason === "BUSY");
+    cg.sdk.lastAd.cb.adFinished();
+    check("devam eden rewarded reklamı etkilenmez", rewardedDone === 1);
+
+    // 2) adError cooldown'u tüketmez ve çift callback engellenir
+    let errCalls = 0;
+    let errRes = null;
+    portal.requestMidgame((r) => { errCalls++; errRes = r; });
+    cg.sdk.lastAd.cb.adError({ code: "unfilled" });
+    cg.sdk.lastAd.cb.adFinished();
+    check("midgame adError callback'i tam bir kez çağırır", errCalls === 1 && !!errRes && errRes.ok === false && errRes.reason === "unfilled");
+
+    let retryCalls = 0;
+    let retryRes = null;
+    const retryRet = portal.requestMidgame((r) => { retryCalls++; retryRes = r; });
+    check("midgame hatası cooldown tüketmez", retryRet.ok === true && retryRet.pending === true);
+    cg.sdk.lastAd.cb.adFinished();
+    check("hatadan hemen sonra midgame tamamlanabilir", retryCalls === 1 && !!retryRes && retryRes.ok === true);
+
+    // 3) Senkron SDK hatası (throw) callback'i bir kez çağırır, _adBusy ve cooldown temiz kalır
+    now += P.PORTAL_MIDGAME_COOLDOWN_MS + 1;
+    const origRequestAd = cg.sdk.ad.requestAd;
+    cg.sdk.ad.requestAd = () => { throw new Error("boom"); };
+    let throwCalls = 0;
+    let throwRes = null;
+    const throwRet = portal.requestMidgame((r) => { throwCalls++; throwRes = r; });
+    check("midgame SDK_ERROR callback'i tam bir kez çağırır ve cooldown tüketmez",
+      throwRet.ok === false && throwRet.reason === "SDK_ERROR" &&
+      throwCalls === 1 && !!throwRes && throwRes.ok === false && throwRes.reason === "SDK_ERROR");
+    cg.sdk.ad.requestAd = origRequestAd;
+    let afterThrowCalls = 0;
+    const afterThrowRet = portal.requestMidgame(() => { afterThrowCalls++; });
+    check("SDK_ERROR sonrası midgame kilitli kalmaz", afterThrowRet.ok === true && afterThrowRet.pending === true);
+    cg.sdk.lastAd.cb.adFinished();
+    check("SDK_ERROR sonrası reklam tamamlanır", afterThrowCalls === 1);
+
+    step7();
+  });
+}
+
+// ── 7) Açılış (main.js) ses ve menü hazırlık sinyalleri (PLATFORM-1 & 3) ───
+function step7() {
+  const audioSrc = fs.readFileSync(path.join(__dirname, "..", "js", "audio.js"), "utf8");
+  const mainSrc = fs.readFileSync(path.join(__dirname, "..", "js", "main.js"), "utf8");
+
+  function bootMain(opts) {
+    const o = opts || {};
+    const store = Object.assign({}, o.storage || {});
+    const localStorage = {
+      getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+      setItem(k, v) { store[k] = String(v); },
+    };
+    const domListeners = {};
+    const makeEl = () => ({
+      classList: { toggle() {}, add() {}, remove() {} },
+      addEventListener() {},
+      querySelector() { return null; },
+      matches() { return false; },
+    });
+    const doc = {
+      addEventListener(type, fn) { (domListeners[type] = domListeners[type] || []).push(fn); },
+      getElementById() { return makeEl(); },
+    };
+    const win = Object.assign({
+      addEventListener(type, fn) { (domListeners[type] = domListeners[type] || []).push(fn); },
+      location: { search: o.search || "" },
+    }, o.win || {});
+    const rafQueue = [];
+    const sb = {
+      console, Math, JSON, Object, Array, String, Number, Boolean, Promise, Error, Set, Map, Infinity, NaN,
+      setTimeout, clearTimeout, localStorage, document: doc, window: win,
+      requestAnimationFrame: (fn) => { rafQueue.push(fn); return rafQueue.length; },
+      t: (k, d) => d || k,
+    };
+    sb.globalThis = sb;
+    vm.createContext(sb);
+    vm.runInContext(audioSrc + "\n" + src + "\n;globalThis.__BOOT = { SFX, PORTAL, PORTAL_PROVIDER };", sb);
+    sb.Game = class {
+      constructor() { this.input = { left: false, right: false }; }
+      setMuted(on) {
+        if (sb.__BOOT.SFX.isMuted() === !!on) return false;
+        sb.__BOOT.SFX.toggleMute();
+        return true;
+      }
+      updateMuteButton() {}
+      updateHud() {}
+      cancelCharge() {}
+    };
+    vm.runInContext(mainSrc, sb);
+    for (const fn of domListeners.DOMContentLoaded || []) fn();
+    return sb.__BOOT.PORTAL.init().then((initRes) => {
+      for (const fn of rafQueue) fn();
+      return { initRes, SFX: sb.__BOOT.SFX, PORTAL: sb.__BOOT.PORTAL, store };
+    });
+  }
+
+  // NO_PROVIDER: kayıtlı nwo_muted="1" korunur
+  bootMain({ storage: { nwo_muted: "1" }, search: "" }).then((rNone) => {
+    check("NO_PROVIDER açılışında kayıtlı sessiz tercih korunur",
+      rNone.initRes.reason === "NO_PROVIDER" && rNone.SFX.isMuted() === true && rNone.store.nwo_muted === "1");
+
+    // Poki: kayıtlı nwo_muted="1" korunur ve ilk menü karesinde gameLoadingFinished çağrılır
+    const poki = fakePoki({});
+    return bootMain({ storage: { nwo_muted: "1" }, search: "?portal=poki", win: poki.win }).then((rPoki) => {
+      check("Poki açılışında kayıtlı sessiz tercih korunur",
+        rPoki.initRes.ok === true && rPoki.SFX.isMuted() === true && rPoki.store.nwo_muted === "1");
+      check("Poki açılışında ilk menü karesi hazır olunca gameLoadingFinished çağrılır",
+        poki.calls.indexOf("gameLoadingFinished") >= 0 && poki.calls.indexOf("gameplayStart") < 0);
+
+      // CrazyGames: muteAudio=true ise oyun sessize alınır ve menüde loadingStop çağrılır
+      const cg = fakeCrazyGames({ muteAudio: true });
+      return bootMain({ storage: { nwo_muted: "0" }, search: "?portal=crazygames", win: cg.win }).then((rCg) => {
+        check("CrazyGames açılışında muteAudio uygulanır", rCg.SFX.isMuted() === true);
+        check("CrazyGames açılışında ilk menü karesi hazır olunca loadingStop çağrılır",
+          cg.calls.indexOf("loadingStop") >= 0 && cg.calls.indexOf("gameplayStart") < 0);
+        finish();
+      });
+    });
   });
 }
 

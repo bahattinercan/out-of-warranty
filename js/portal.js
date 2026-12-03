@@ -211,8 +211,10 @@ class Portal {
     if (!this.active) return { ok: false, reason: "NO_PORTAL" };
     this._record("loadingStart");
     try {
-      const g = this.win.CrazyGames.SDK.game;
-      if (this.provider === PORTAL_PROVIDER.CRAZYGAMES && g && g.loadingStart) g.loadingStart();
+      if (this.provider === PORTAL_PROVIDER.CRAZYGAMES) {
+        const g = this.win.CrazyGames && this.win.CrazyGames.SDK && this.win.CrazyGames.SDK.game;
+        if (g && g.loadingStart) g.loadingStart();
+      }
     } catch (e) { return { ok: false, reason: "SDK_ERROR" }; }
     return { ok: true };
   }
@@ -307,27 +309,43 @@ class Portal {
    * istekten 3 dakika geçmediyse hiç istenmez. Poki'de kararı SDK verir. */
   requestMidgame(cb) {
     const done = typeof cb === "function" ? cb : () => {};
-    if (!this.isActive()) return { ok: false, reason: "NO_PORTAL" };
+    if (!this.isActive()) { done({ ok: false, reason: "NO_PORTAL" }); return { ok: false, reason: "NO_PORTAL" }; }
+    if (!this.adsEnabled) { done({ ok: false, reason: "ADS_DISABLED" }); return { ok: false, reason: "ADS_DISABLED" }; }
+    if (this._adBusy) { done({ ok: false, reason: "BUSY" }); return { ok: false, reason: "BUSY" }; }
     const wait = this.now() - this._lastMidgameAt;
     if (wait < PORTAL_MIDGAME_COOLDOWN_MS) {
       done({ ok: false, reason: "COOLDOWN", waitMs: PORTAL_MIDGAME_COOLDOWN_MS - wait });
       return { ok: false, reason: "COOLDOWN" };
     }
-    this._lastMidgameAt = this.now();
+    this._adBusy = true;
     this._record("midgame.start");
+    let settled = false;
+    const settle = (res) => {
+      if (settled) return;
+      settled = true;
+      this._adBusy = false;
+      if (res.ok) this._lastMidgameAt = this.now();
+      this._record("midgame.end", res.ok ? "ok" : res.reason);
+      done(res);
+    };
     try {
       if (this.provider === PORTAL_PROVIDER.CRAZYGAMES) {
         this.win.CrazyGames.SDK.ad.requestAd("midgame", {
-          adFinished: () => { this._record("midgame.end"); done({ ok: true }); },
-          adError: (err) => done({ ok: false, reason: (err && err.code) || "AD_ERROR" }),
+          adStarted: () => {
+            this._lastMidgameAt = this.now();
+            this._record("midgame.playing");
+          },
+          adFinished: () => settle({ ok: true }),
+          adError: (err) => settle({ ok: false, reason: (err && err.code) || "AD_ERROR" }),
         });
       } else {
         this.win.PokiSDK.commercialBreak().then(
-          () => { this._record("midgame.end"); done({ ok: true }); },
-          () => done({ ok: false, reason: "AD_ERROR" })
+          () => settle({ ok: true }),
+          () => settle({ ok: false, reason: "AD_ERROR" })
         );
       }
     } catch (e) {
+      settle({ ok: false, reason: "SDK_ERROR" });
       return { ok: false, reason: "SDK_ERROR" };
     }
     return { ok: true, pending: true };

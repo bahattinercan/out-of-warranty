@@ -27,7 +27,16 @@ window.addEventListener("DOMContentLoaded", () => {
         const fsBtn = document.getElementById("fullscreen-btn");
         if (fsBtn) fsBtn.classList.add("hidden");
       }
-      game.setMuted(PORTAL.muted());
+      if (PORTAL.isActive() && PORTAL.providerName() === PORTAL_PROVIDER.CRAZYGAMES) {
+        game.setMuted(PORTAL.muted());
+      }
+      PORTAL.loadingStart();
+      const signalMenuReady = () => PORTAL.loadingStop();
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => signalMenuReady());
+      } else {
+        signalMenuReady();
+      }
     });
     PORTAL.onSettingsChange((s) => game.setMuted(!!s.muteAudio));
   }
