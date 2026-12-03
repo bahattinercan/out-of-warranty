@@ -180,6 +180,25 @@ const ice = maskFor(M.MAPS.find((m) => m.id === "ice_rift"), true);
 check("Buz Kırığı yarığı zemini dibine kadar gerçekten keser",
   !ice.isSolid(480, 320) && !ice.isSolid(480, 520) && ice.isSolid(400, 400));
 
+const edgeTerrain = Object.create(M.Terrain.prototype);
+edgeTerrain.w = 10;
+edgeTerrain.h = 8;
+edgeTerrain.solid = new Uint8Array(edgeTerrain.w * edgeTerrain.h);
+edgeTerrain.solid[0 * edgeTerrain.w + (edgeTerrain.w - 1)] = 1; // row 0, col w-1 (adjacent to y=1, x=-1)
+edgeTerrain.solid[2 * edgeTerrain.w + 0] = 1; // row 2, col 0 (adjacent to y=1, x=w)
+edgeTerrain.solid[4 * edgeTerrain.w + (edgeTerrain.w - 1)] = 1; // row 4, col w-1
+
+const surfaceBoundsCases = [
+  { label: "left edge x=0 finds column surface", x: 0, fromY: 0, expected: 2 },
+  { label: "right edge x=w-1 finds column surface below fromY", x: edgeTerrain.w - 1, fromY: 1, expected: 4 },
+  { label: "out-of-range x=-1 returns h instead of wrapping to previous row", x: -1, fromY: 1, expected: edgeTerrain.h },
+  { label: "out-of-range x=w returns h instead of wrapping to next row", x: edgeTerrain.w, fromY: 1, expected: edgeTerrain.h },
+];
+for (const tc of surfaceBoundsCases) {
+  const actual = edgeTerrain.surfaceBelow(tc.x, tc.fromY);
+  check(`surfaceBelow: ${tc.label}`, actual === tc.expected, `got=${actual}, expected=${tc.expected}`);
+}
+
 if (M.drawMapPreview) {
   const mockCtx = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }) });
   for (const map of M.MAPS) {

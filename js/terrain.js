@@ -442,6 +442,7 @@ class Terrain {
   // Belirli bir x sütununda, verilen y'den AŞAĞI doğru ilk dolu yüzeyi bul.
   surfaceBelow(x, fromY) {
     x = x | 0;
+    if (x < 0 || x >= this.w) return this.h; // out-of-bounds column -> no surface (prevents row wraparound)
     for (let y = Math.max(0, fromY | 0); y < this.h; y++) {
       if (this.solid[y * this.w + x] === 1) return y;
     }
