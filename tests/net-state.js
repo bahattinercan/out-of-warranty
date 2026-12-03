@@ -10,45 +10,9 @@
  *   - Apply savunmacı: bozuk/eksik paket oyunu kilitlemez, NaN yazmaz.
  *   - Boyut bütçesi: snapshot küçük (15-20 paket/sn hedefi), maske tek seferlik.
  */
-const vm = require("vm");
-const fs = require("fs");
-const path = require("path");
+const { createHarness } = require("./harness.js");
 
-const JS_DIR = path.join(__dirname, "..", "js");
-const FILES = ["i18n.js", "version.js", "portal.js", "diagnostics.js", "audio.js", "characters.js", "progression.js", "profile.js", "parts.js",
-  "market.js", "maps.js", "skills.js", "skill-fx.js", "robot-animation-manifest.js", "robots.js", "terrain.js", "weapons.js",
-  "entity.js", "projectile.js", "vfx.js", "ai.js", "game.js", "net/protocol.js", "net/state.js"];
-const EXPORT = "\n;globalThis.__S = { Game, Entity, Projectile, Terrain, CHARACTERS, MAPS, BIOMES, " +
-  "getMapById, weaponById, resolveRobotBuild, defaultRobotProgress, NET_STATE_VERSION, " +
-  "netHashText, netHashMask, netEncodeMask, netDecodeMask, netHeightsFromMask, netCaptureTerrain, " +
-  "netApplyTerrain, netTerrainChange, netApplyTerrainChanges, netCaptureState, netSnapshotHash, " +
-  "netApplyState, netRebuildProjectiles, netRebuildMines, netRebuildSkillFx, projectileSpecById };";
-
-/* Terrain gerçek sınıfını kullanabilmek için minik canvas taklidi: çizim
- * çağrıları hiçbir şey yapmaz, ölçüm sabit döner. Böylece MASK ve oyma mantığı
- * gerçek koddan gelir (test kendi uygulamasını sınamaz). */
-function stubCtx() {
-  const base = {
-    canvas: null,
-    measureText: () => ({ width: 10 }),
-    createRadialGradient: () => ({ addColorStop() {} }),
-    createLinearGradient: () => ({ addColorStop() {} }),
-    getImageData: () => ({ data: new Uint8ClampedArray(4) }),
-  };
-  return new Proxy(base, {
-    get(t, k) { return k in t ? t[k] : () => undefined; },
-    set(t, k, v) { t[k] = v; return true; },
-  });
-}
-const stubCanvas = () => ({ width: 0, height: 0, style: {}, getContext: () => stubCtx() });
-
-const sandbox = { Math, Date, console, JSON, Set, Map, Array, Object, Number, Uint8Array, Uint8ClampedArray, Infinity, isFinite,
-  document: { createElement: () => stubCanvas() }, window: { devicePixelRatio: 1 } };
-sandbox.globalThis = sandbox;
-vm.createContext(sandbox);
-vm.runInContext(FILES.map((f) => fs.readFileSync(path.join(JS_DIR, f), "utf8")).join("\n;\n") + EXPORT,
-  sandbox, { filename: "state-bundle.js" });
-const S = sandbox.__S;
+const { G: S } = createHarness({ upto: "game.js", filename: "state-bundle.js" });
 
 let pass = 0, fail = 0;
 const failures = [];

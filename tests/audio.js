@@ -1,13 +1,8 @@
 /* Ses regresyonları: Web Audio sınırı taklit edilir, oyun/SFX kodu gerçektir.
  * Çalıştır: node tests/audio.js — fiziksel ses çıkışını doğrulamaz.
  */
-const vm = require("vm");
-const fs = require("fs");
-const path = require("path");
 const assert = require("assert");
-const source = ["i18n", "version", "portal", "diagnostics", "audio", "characters", "maps", "weapons", "entity", "projectile", "skills", "ai", "game", "robot-rig-runtime", "rigs/kopek"]
-  .map(name => fs.readFileSync(path.join(__dirname, "..", "js", name + ".js"), "utf8")).join("\n;\n") +
-  "\n;globalThis.api = { SFX, Entity, Game, WEAPONS };";
+const { createHarness } = require("./harness.js");
 
 function setup(options = {}) {
   const sources = [], contexts = [], warnings = [], automation = [], audioElements = [], waveShapers = [];
@@ -65,41 +60,45 @@ function setup(options = {}) {
   }
   // Mono hoparlör/tek kanal simülasyonu ve panner desteklemeyen tarayıcı:
   if (options.noPanner) delete AudioContext.prototype.createStereoPanner;
-  const sandbox = {
-    console: { warn: (...args) => warnings.push(args) },
-    localStorage: {
-      getItem(k) { if (options.blockStorage) throw Error("Engelli"); return storage[k]; },
-      setItem(k, v) { if (options.blockStorage) throw Error("Engelli"); storage[k] = v; },
-    },
-  };
-  if (options.fileAudio) {
-    sandbox.Audio = class MockAudio {
-      constructor(src) {
-        this.src = src; this.paused = true; this.ended = false; this.currentTime = 0;
-        this.volume = 1; this.loop = false; this.preload = ""; audioElements.push(this);
+  const { G, sandbox } = createHarness({
+    upto: "game.js",
+    dom: false,
+    filename: "audio-bundle.js",
+    configureSandbox(sb) {
+      sb.console = { warn: (...args) => warnings.push(args) };
+      sb.localStorage = {
+        getItem(k) { if (options.blockStorage) throw Error("Engelli"); return storage[k]; },
+        setItem(k, v) { if (options.blockStorage) throw Error("Engelli"); storage[k] = v; },
+      };
+      if (options.fileAudio) {
+        sb.Audio = class MockAudio {
+          constructor(src) {
+            this.src = src; this.paused = true; this.ended = false; this.currentTime = 0;
+            this.volume = 1; this.loop = false; this.preload = ""; audioElements.push(this);
+          }
+          play() { this.paused = false; return Promise.resolve(); }
+          pause() { this.paused = true; }
+        };
       }
-      play() { this.paused = false; return Promise.resolve(); }
-      pause() { this.paused = true; }
-    };
-  }
-  // Müzik scheduler'ı vm içinden setInterval kullanır; Node zamanlayıcıları
-  // sandbox'a açıkça verilir (vm bağlamı global'ları miras almaz). Müzik
-  // zamanlayıcısı unref edilir: bir test hata verip GAMEOVER ile temizlik
-  // yapamazsa bile süreç asılı kalmasın.
-  sandbox.setInterval = (fn, ms) => {
-    const id = setInterval(fn, ms);
-    if (id && typeof id.unref === "function") id.unref();
-    return id;
-  };
-  sandbox.clearInterval = clearInterval;
-  sandbox.setTimeout = setTimeout;
-  sandbox.clearTimeout = clearTimeout;
-  if (!options.noWindow) sandbox.window = options.noAudio ? {} : {
-    AudioContext,
-    matchMedia: (query) => ({ matches: !!options.coarsePointer && query === "(pointer: coarse)" }),
-  };
-  vm.runInNewContext(source, sandbox);
-  return { ...sandbox.api, sources, contexts, storage, warnings, automation, sandbox, panners, audioElements, waveShapers,
+      // Müzik scheduler'ı vm içinden setInterval kullanır; Node zamanlayıcıları
+      // sandbox'a açıkça verilir (vm bağlamı global'ları miras almaz). Müzik
+      // zamanlayıcısı unref edilir: bir test hata verip GAMEOVER ile temizlik
+      // yapamazsa bile süreç asılı kalmasın.
+      sb.setInterval = (fn, ms) => {
+        const id = setInterval(fn, ms);
+        if (id && typeof id.unref === "function") id.unref();
+        return id;
+      };
+      sb.clearInterval = clearInterval;
+      sb.setTimeout = setTimeout;
+      sb.clearTimeout = clearTimeout;
+      if (!options.noWindow) sb.window = options.noAudio ? {} : {
+        AudioContext,
+        matchMedia: (query) => ({ matches: !!options.coarsePointer && query === "(pointer: coarse)" }),
+      };
+    },
+  });
+  return { ...G, sources, contexts, storage, warnings, automation, sandbox, panners, audioElements, waveShapers,
     resolveResume: () => resolveResume(), rejectResume: () => rejectResume(Error("İzin yok")),
   };
 }

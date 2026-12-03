@@ -13,43 +13,9 @@
  * girdi akışı, PeerJS taşımasının sahte Peer ile mesaj akışı ve PeerJS yoksa
  * zarif bozulma.
  */
-const vm = require("vm");
-const fs = require("fs");
-const path = require("path");
+const { createHarness } = require("./harness.js");
 
-const JS_DIR = path.join(__dirname, "..", "js");
-const FILES = ["i18n.js", "version.js", "portal.js", "diagnostics.js", "audio.js", "characters.js", "progression.js", "profile.js", "parts.js",
-  "market.js", "maps.js", "skills.js", "skill-fx.js", "robot-animation-manifest.js", "robots.js", "terrain.js", "weapons.js",
-  "entity.js", "projectile.js", "vfx.js", "ai.js", "game.js", "net/protocol.js", "net/session.js",
-  "net/state.js", "net/transport.js"];
-const EXPORT = "\n;globalThis.__I = { Game, Entity, Projectile, Terrain, CHARACTERS, MAPS, weaponById, " +
-  "resolveRobotBuild, defaultRobotProgress, NET_MSG, NET_CMD, NET_PHASE, NET_PROTOCOL_VERSION, " +
-  "NET_TRANSPORT_STATUS, NetSession, LoopbackTransport, LoopbackHub, PeerJsTransport, netRoomCode, netFormatRoomCode, " +
-  "netCaptureState, netApplyState, netSnapshotHash, netCaptureTerrain, netApplyTerrain, " +
-  "netTerrainChange, netApplyTerrainChanges, netValidateEnvelope };";
-
-function stubCtx() {
-  const base = {
-    canvas: null,
-    measureText: () => ({ width: 10 }),
-    createRadialGradient: () => ({ addColorStop() {} }),
-    createLinearGradient: () => ({ addColorStop() {} }),
-    getImageData: () => ({ data: new Uint8ClampedArray(4) }),
-  };
-  return new Proxy(base, {
-    get(t, k) { return k in t ? t[k] : () => undefined; },
-    set(t, k, v) { t[k] = v; return true; },
-  });
-}
-const stubCanvas = () => ({ width: 0, height: 0, style: {}, getContext: () => stubCtx() });
-
-const sandbox = { Math, Date, console, JSON, Set, Map, Array, Object, Number, Uint8Array, Uint8ClampedArray,
-  Infinity, isFinite, Proxy, document: { createElement: () => stubCanvas() }, window: { devicePixelRatio: 1 } };
-sandbox.globalThis = sandbox;
-vm.createContext(sandbox);
-vm.runInContext(FILES.map((f) => fs.readFileSync(path.join(JS_DIR, f), "utf8")).join("\n;\n") + EXPORT,
-  sandbox, { filename: "integration-bundle.js" });
-const I = sandbox.__I;
+const { G: I } = createHarness({ upto: "game.js", filename: "integration-bundle.js" });
 
 let pass = 0, fail = 0;
 const failures = [];
