@@ -20,6 +20,11 @@ const GameFeedback = (() => {
   let _toastTimer = null;
   let _attachedImage = null; // { dataUrl: string, name: string, sizeStr: string }
 
+  function _fmt(str, vars) {
+    if (!vars || !str || str.indexOf("{") < 0) return str;
+    return str.replace(/\{(\w+)\}/g, (m, name) => (vars[name] === undefined ? m : String(vars[name])));
+  }
+
   function isOpen() {
     if (typeof document === "undefined" || !document.getElementById) return false;
     const modal = document.getElementById("feedback-modal");
@@ -118,19 +123,19 @@ const GameFeedback = (() => {
     const starsStr = "★".repeat(data.rating) + "☆".repeat(5 - data.rating);
 
     const lines = [
-      "# Garanti Disi (Out of Warranty) — Geri Bildirim Raporu",
+      typeof t === "function" ? t("feedback.report.title", "# Garanti Disi (Out of Warranty) — Geri Bildirim Raporu") : "# Garanti Disi (Out of Warranty) — Geri Bildirim Raporu",
       "",
-      `- **Kategori:** ${catName}`,
-      `- **Derecelendirme:** ${starsStr} (${data.rating}/5)`,
-      `- **Zaman:** ${data.timestamp}`,
+      typeof t === "function" ? t("feedback.report.categoryLine", "- **Kategori:** {category}", { category: catName }) : _fmt("- **Kategori:** {category}", { category: catName }),
+      typeof t === "function" ? t("feedback.report.ratingLine", "- **Derecelendirme:** {stars} ({rating}/5)", { stars: starsStr, rating: data.rating }) : _fmt("- **Derecelendirme:** {stars} ({rating}/5)", { stars: starsStr, rating: data.rating }),
+      typeof t === "function" ? t("feedback.report.timeLine", "- **Zaman:** {timestamp}", { timestamp: data.timestamp }) : _fmt("- **Zaman:** {timestamp}", { timestamp: data.timestamp }),
       "",
-      "## Aciklama / Detay:",
-      data.message ? data.message : "*(Aciklama belirtilmedi)*",
+      typeof t === "function" ? t("feedback.report.detailsHeading", "## Aciklama / Detay:") : "## Aciklama / Detay:",
+      data.message ? data.message : (typeof t === "function" ? t("feedback.report.noDetails", "*(Aciklama belirtilmedi)*") : "*(Aciklama belirtilmedi)*"),
       "",
     ];
 
     if (data.includeDiag && typeof DIAG !== "undefined" && typeof DIAG.reportText === "function") {
-      lines.push("## Sistem ve Teshis Verileri:");
+      lines.push(typeof t === "function" ? t("feedback.report.diagHeading", "## Sistem ve Teshis Verileri:") : "## Sistem ve Teshis Verileri:");
       lines.push("```text");
       lines.push(DIAG.reportText());
       lines.push("```");
@@ -215,7 +220,8 @@ const GameFeedback = (() => {
       const canvas = (_gameInstance && _gameInstance.canvas) || (typeof document !== "undefined" ? document.getElementById("game") : null);
       if (!canvas || !canvas.toDataURL) return false;
       const dataUrl = canvas.toDataURL("image/png");
-      setAttachedImage(dataUrl, "oyun-ekran-goruntusu.png", "PNG");
+      const shotName = typeof t === "function" ? t("feedback.report.screenshotName", "oyun-ekran-goruntusu.png") : "oyun-ekran-goruntusu.png";
+      setAttachedImage(dataUrl, shotName, "PNG");
       const msg = typeof t === "function" ? t("feedback.toast.screenshotCaptured", "Ekran görüntüsü alındı.") : "Ekran görüntüsü alındı.";
       showToast(msg, false);
       if (typeof SFX !== "undefined" && SFX.uiClick) SFX.uiClick();
@@ -327,7 +333,9 @@ const GameFeedback = (() => {
       const d = new Date();
       const dateTag = d.toISOString().slice(0, 10) + "_" + d.getHours() + d.getMinutes();
       a.href = _attachedImage.dataUrl;
-      a.download = `garanti-disi-ekran-goruntusu-${dateTag}.png`;
+      a.download = typeof t === "function"
+        ? t("feedback.report.screenshotDownloadName", "garanti-disi-ekran-goruntusu-{date}.png", { date: dateTag })
+        : _fmt("garanti-disi-ekran-goruntusu-{date}.png", { date: dateTag });
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -342,7 +350,7 @@ const GameFeedback = (() => {
 
   function downloadReport() {
     if (_attachedImage && _attachedImage.dataUrl) {
-      return downloadAttachment();
+      downloadAttachment();
     }
     const text = buildReportText();
     const data = getFormData();
@@ -356,7 +364,15 @@ const GameFeedback = (() => {
       const d = new Date();
       const dateTag = d.toISOString().slice(0, 10) + "_" + d.getHours() + d.getMinutes();
       a.href = url;
-      a.download = `garanti-disi-feedback-${data.category}-${dateTag}.txt`;
+      a.download = typeof t === "function"
+        ? t("feedback.report.downloadName", "garanti-disi-feedback-{category}-{date}.txt", {
+          category: data.category,
+          date: dateTag,
+        })
+        : _fmt("garanti-disi-feedback-{category}-{date}.txt", {
+          category: data.category,
+          date: dateTag,
+        });
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

@@ -105,7 +105,7 @@
       <div id="locale-control">
         <span aria-hidden="true">🌐</span>
         <label for="locale-select" data-i18n="hud.language">Dil</label>
-        <select id="locale-select" aria-label="Dil"></select>
+        <select id="locale-select" aria-label="Dil" data-i18n-aria="hud.language"></select>
       </div>
 
       <!-- Geri bildirim: dil seçicisinin hemen altında; menülerde ve savaşta her zaman görünür -->
@@ -265,7 +265,7 @@
                     <span class="st-main-lbl" data-i18n="settings.gameplay.langLabel">Arayüz Dili</span>
                     <span class="st-sub-lbl" data-i18n="settings.gameplay.langSub">Metin ve seslendirme dilini değiştir</span>
                   </div>
-                  <select id="st-locale-select" class="settings-select" aria-label="Arayüz Dili"></select>
+                  <select id="st-locale-select" class="settings-select" aria-label="Arayüz Dili" data-i18n-aria="settings.gameplay.langLabel"></select>
                 </div>
                 <div class="settings-info-box">
                   <span class="st-info-title" data-i18n="settings.gameplay.matchRules">Temel Kurallar:</span>
@@ -492,7 +492,7 @@
                 <label for="fb-message" class="fb-label" data-i18n="feedback.message">Açıklamanız</label>
                 <span id="fb-char-count" class="fb-char-count">0 / 1000</span>
               </div>
-              <textarea id="fb-message" maxlength="1000" rows="4" placeholder="Ne yaşadınız veya neyin eklenmesini isterdiniz?"></textarea>
+              <textarea id="fb-message" maxlength="1000" rows="4" placeholder="Ne yaşadınız veya neyin eklenmesini isterdiniz?" data-i18n-placeholder="feedback.messagePlaceholder"></textarea>
             </div>
 
             <!-- Görsel / Ekran Görüntüsü Eki (Güvenli: Yalnızca PNG/JPG/WEBP ve Canvas Ekran Görüntüsü) -->
@@ -504,7 +504,7 @@
                 <input id="fb-file-input" type="file" accept="image/png, image/jpeg, image/webp" class="hidden" />
               </div>
               <div id="fb-preview-wrap" class="fb-preview-wrap hidden">
-                <img id="fb-preview-img" alt="Eklenen görsel" />
+                <img id="fb-preview-img" alt="Eklenen görsel" data-i18n-alt="feedback.attachment.previewAlt" />
                 <div class="fb-preview-info">
                   <span id="fb-preview-meta" class="fb-preview-meta"></span>
                   <button id="fb-remove-img-btn" type="button" class="fb-remove-btn" data-i18n="feedback.attachment.remove">✕ Görseli Kaldır</button>
@@ -569,20 +569,20 @@
       </div>
 
       <!-- Mobil Dokunmatik D-Pad ve Kontroller -->
-      <div id="mobile-controls" class="hidden" aria-label="Mobil Kontroller">
+      <div id="mobile-controls" class="hidden" aria-label="Mobil Kontroller" data-i18n-aria="mobile.controls.label">
         <div id="touch-dpad">
-          <button id="touch-left" class="touch-btn" type="button" aria-label="Sola Yürü" title="Sola Yürü">
+          <button id="touch-left" class="touch-btn" type="button" aria-label="Sola Yürü" data-i18n-aria="mobile.controls.left" title="Sola Yürü" data-i18n-title="mobile.controls.left">
             <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
           </button>
-          <button id="touch-right" class="touch-btn" type="button" aria-label="Sağa Yürü" title="Sağa Yürü">
+          <button id="touch-right" class="touch-btn" type="button" aria-label="Sağa Yürü" data-i18n-aria="mobile.controls.right" title="Sağa Yürü" data-i18n-title="mobile.controls.right">
             <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
           </button>
-          <button id="touch-jump" class="touch-btn" type="button" aria-label="Sıçra" title="Sıçra (W)">
+          <button id="touch-jump" class="touch-btn" type="button" aria-label="Sıçra" data-i18n-aria="mobile.controls.jump" title="Sıçra (W)" data-i18n-title="mobile.controls.jumpTitle">
             <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z"/></svg>
           </button>
         </div>
         <div id="touch-actions">
-          <button id="touch-cancel" class="touch-btn danger hidden" type="button" aria-label="Atışı İptal Et" title="Atışı İptal Et">✕</button>
+          <button id="touch-cancel" class="touch-btn danger hidden" type="button" aria-label="Atışı İptal Et" data-i18n-aria="mobile.controls.cancel" title="Atışı İptal Et" data-i18n-title="mobile.controls.cancel">✕</button>
         </div>
       </div>
 

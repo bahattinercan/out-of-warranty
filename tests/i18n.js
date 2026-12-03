@@ -40,12 +40,17 @@ function fakeDocument() {
   const titleNode = mk({ "data-i18n-title": "hud.quit.title", title: "Menüye dön (Esc)" }, "");
   const ariaNode = mk({ "data-i18n-aria": "hud.robots" }, "");
   ariaNode._attrs["aria-label"] = "Robotlar";
+  const placeholderNode = mk({ "data-i18n-placeholder": "feedback.messagePlaceholder", placeholder: "Ne yaşadınız veya neyin eklenmesini isterdiniz?" }, "");
+  const altNode = mk({ "data-i18n-alt": "feedback.attachment.previewAlt", alt: "Eklenen görsel" }, "");
   return {
-    textNode, titleNode, ariaNode,
+    documentElement: { lang: "tr" },
+    textNode, titleNode, ariaNode, placeholderNode, altNode,
     querySelectorAll(sel) {
       if (sel === "[data-i18n]") return [textNode];
       if (sel === "[data-i18n-title]") return [titleNode];
       if (sel === "[data-i18n-aria]") return [ariaNode];
+      if (sel === "[data-i18n-placeholder]") return [placeholderNode];
+      if (sel === "[data-i18n-alt]") return [altNode];
       return [];
     },
     getElementById() { return null; },
@@ -111,7 +116,7 @@ check("kodda t() anahtarı bulundu", usedKeys.size > 0, `${usedKeys.size} anahta
 // Türkçe metni/başlığı o anahtarın TR kaynağıdır (t() fallback'i gerekmez).
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const htmlKeys = new Set();
-const attrRe = /data-i18n(?:-title|-aria)?="([^"]+)"/g;
+const attrRe = /data-i18n(?:-title|-aria|-placeholder|-alt)?="([^"]+)"/g;
 let hm;
 while ((hm = attrRe.exec(html))) { htmlKeys.add(hm[1]); usedKeys.add(hm[1]); }
 check("index.html i18n özniteliği taşıyor", htmlKeys.size >= 15, `${htmlKeys.size} anahtar`);
@@ -291,16 +296,26 @@ check("localStorage yokken setLocale çökmez", (() => { try { noStore.api.setLo
 const dom = boot({ fakeDom: true });
 const dn = dom.document;
 check("DOM: tr'de metin değişmez", dn.textNode.textContent === "Tam Ekran");
+check("DOM: tr'de documentElement.lang tr", dn.documentElement.lang === "tr", dn.documentElement.lang);
+dom.api.setLocale("en");
+check("DOM: setLocale('en') documentElement.lang günceller", dn.documentElement.lang === "en", dn.documentElement.lang);
+check("DOM: placeholder çevrilir", dn.placeholderNode._attrs.placeholder === I.I18N.en["feedback.messagePlaceholder"], dn.placeholderNode._attrs.placeholder);
+check("DOM: alt çevrilir", dn.altNode._attrs.alt === I.I18N.en["feedback.attachment.previewAlt"], dn.altNode._attrs.alt);
 dom.api.setLocale("en");
 check("DOM: metin çevrilir", dn.textNode.textContent === "Fullscreen", dn.textNode.textContent);
 check("DOM: title çevrilir", dn.titleNode._attrs.title === "Back to menu (Esc)", dn.titleNode._attrs.title);
 check("DOM: aria-label çevrilir", dn.ariaNode._attrs["aria-label"] === "Robots", dn.ariaNode._attrs["aria-label"]);
 const domTrSources = []; // yalnız okunurluk için
-check("DOM: çevrilen düğüm sayısı döner", dom.api.applyDomTranslations() === 3, String(dom.api.applyDomTranslations()));
+check("DOM: çevrilen düğüm sayısı döner", dom.api.applyDomTranslations() === 5, String(dom.api.applyDomTranslations()));
 // Dil geri dönüşü: EN'e geçip TR'ye dönünce düğümler Türkçe KAYNAK metne dönmeli.
 // (Önceden fallback olarak düğümün o anki metni okunuyordu, TR'ye dönüşte ekranda
 // İngilizce metin kalıyordu — bu test o hatayı yakaladı.)
+dom.api.setLocale("zh-Hans");
+check("DOM: setLocale('zh-Hans') documentElement.lang günceller", dn.documentElement.lang === "zh-Hans", dn.documentElement.lang);
 dom.api.setLocale("tr");
+check("DOM: setLocale('tr') documentElement.lang günceller", dn.documentElement.lang === "tr", dn.documentElement.lang);
+check("DOM: TR'ye dönüşte placeholder kaynağa döner", dn.placeholderNode._attrs.placeholder === "Ne yaşadınız veya neyin eklenmesini isterdiniz?", dn.placeholderNode._attrs.placeholder);
+check("DOM: TR'ye dönüşte alt kaynağa döner", dn.altNode._attrs.alt === "Eklenen görsel", dn.altNode._attrs.alt);
 check("DOM: TR'ye dönüşte metin kaynağa döner", dn.textNode.textContent === "Tam Ekran", dn.textNode.textContent);
 check("DOM: TR'ye dönüşte title kaynağa döner", dn.titleNode._attrs.title === "Menüye dön (Esc)", dn.titleNode._attrs.title);
 check("DOM: TR'ye dönüşte aria-label kaynağa döner", dn.ariaNode._attrs["aria-label"] === "Robotlar", dn.ariaNode._attrs["aria-label"]);
