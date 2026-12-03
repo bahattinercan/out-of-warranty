@@ -48,7 +48,6 @@ const I18N = {
   tr: {},
   en: {
     // ── Ayarlar Menüsü (Settings) ──────────────────────────────────────
-    "menu.settings": "SETTINGS",
     "hud.settings": "Settings",
     "hud.settings.title": "Settings (O)",
     "settings.title": "Settings",
@@ -233,6 +232,7 @@ const I18N = {
     "brand.title": "OUT OF WARRANTY",
     "menu.tagline": "Start the arena allocation protocol",
     "menu.hint": "Pick a section with the mouse",
+    "menu.hint.keys": "Tab / arrows to move · Enter to open",
     "menu.mode.computer.title": "Versus Automated Units",
     "menu.mode.computer.sub": "1 operator vs 1–3 factory robots",
     "menu.mode.arena.title": "Arena",
@@ -246,9 +246,8 @@ const I18N = {
     "menu.mode.market.subEmpty": "Shared depot • {scrap} Scrap",
     "menu.mode.tutorial.title": "HOW TO PLAY",
     "menu.mode.tutorial.sub": "Controls and turn rules",
-    "menu.badge.scrap": "{scrap} SCRAP",
-    "menu.badge.workshop": "WORKSHOP ›",
     "menu.mode.badge.ai": "VS BOTS",
+    "menu.badge.scrapUnit": "SCRAP",
     "menu.mode.badge.arena": "ROBOT TOURNAMENT",
     "menu.mode.badge.local": "2–6 PLAYERS",
     "menu.mode.badge.online": "LIVE P2P",
@@ -335,6 +334,7 @@ const I18N = {
     "hud.quit": "Quit",
     "hud.quit.title": "Back to menu (Esc)",
     "hud.audio.group": "Sound settings",
+    "hud.topstrip": "Global controls",
     "hud.volume": "Volume level",
     "hud.sfx.label": "SFX",
     "hud.mute.off": "Mute",
@@ -934,10 +934,9 @@ const I18N = {
     "arena.stage.back": "‹ Choose robot",
     "arena.stage.detailTitle": "SECTOR {stage}  ·  {robot}  ·  {role}",
     "arena.stage.detailSkill": "Module: {skill}",
-    "arena.stage.detailStats": "HP {hp}  ·  Armor {armor}%  ·  Difficulty: {difficulty}",
+    "arena.stage.detailStats": "HP {hp}  ·  Armor {armor}%  ·  Difficulty: {difficulty}"
   },
   "zh-Hans": {
-    "menu.settings": "设置",
     "hud.settings": "设置",
     "hud.settings.title": "设置 (O)",
     "settings.title": "设置",
@@ -1118,6 +1117,7 @@ const I18N = {
     "brand.title": "OUT OF WARRANTY",
     "menu.tagline": "启动竞技场分配协议",
     "menu.hint": "用鼠标选择一个部分",
+    "menu.hint.keys": "Tab / 方向键移动 · Enter 打开",
     "menu.mode.computer.title": "对抗自动化单位",
     "menu.mode.computer.sub": "1 名操作员 vs 1–3 名工厂机器人",
     "menu.mode.arena.title": "竞技场",
@@ -1131,9 +1131,8 @@ const I18N = {
     "menu.mode.market.subEmpty": "共享弹药库 • {scrap} 废料",
     "menu.mode.tutorial.title": "怎么玩",
     "menu.mode.tutorial.sub": "操作说明和回合规则",
-    "menu.badge.scrap": "{scrap} 废料",
-    "menu.badge.workshop": "车间 ›",
     "menu.mode.badge.ai": "VS 机器人",
+    "menu.badge.scrapUnit": "废料",
     "menu.mode.badge.arena": "机器人锦标赛",
     "menu.mode.badge.local": "2–6 名玩家",
     "menu.mode.badge.online": "实时 P2P",
@@ -1215,6 +1214,7 @@ const I18N = {
     "hud.quit": "退出",
     "hud.quit.title": "返回菜单 (Esc)",
     "hud.audio.group": "声音设置",
+    "hud.topstrip": "全局控件",
     "hud.volume": "音量级别",
     "hud.sfx.label": "音效",
     "hud.mute.off": "静音",
@@ -1799,10 +1799,9 @@ const I18N = {
     "arena.stage.back": "← 选择机器人",
     "arena.stage.detailTitle": "扇区 {stage} · {robot} · {role}",
     "arena.stage.detailSkill": "模块：{skill}",
-    "arena.stage.detailStats": "生命值 {hp} · 护甲 {armor}% · 难度：{difficulty}",
+    "arena.stage.detailStats": "生命值 {hp} · 护甲 {armor}% · 难度：{difficulty}"
   },
   ru: {
-    "menu.settings": "НАСТРОЙКИ",
     "hud.settings": "Настройки",
     "hud.settings.title": "Настройки (O)",
     "settings.title": "Настройки",
@@ -1983,6 +1982,7 @@ const I18N = {
     "brand.title": "OUT OF WARRANTY",
     "menu.tagline": "Запустите протокол распределения арены",
     "menu.hint": "Выберите раздел мышкой",
+    "menu.hint.keys": "Tab / стрелки — выбор · Enter — открыть",
     "menu.mode.computer.title": "Против автоматизированных юнитов",
     "menu.mode.computer.sub": "1 оператор против 1–3 заводских роботов",
     "menu.mode.arena.title": "Арена",
@@ -1996,9 +1996,8 @@ const I18N = {
     "menu.mode.market.subEmpty": "Общий склад • {scrap} лома",
     "menu.mode.tutorial.title": "КАК ИГРАТЬ",
     "menu.mode.tutorial.sub": "Управление и правила хода",
-    "menu.badge.scrap": "{scrap} ЛОМА",
-    "menu.badge.workshop": "ЦЕХ ›",
     "menu.mode.badge.ai": "ПРОТИВ БОТОВ",
+    "menu.badge.scrapUnit": "ЛОМ",
     "menu.mode.badge.arena": "ТУРНИР РОБОТОВ",
     "menu.mode.badge.local": "2–6 ИГРОКОВ",
     "menu.mode.badge.online": "ЖИВОЙ P2P",
@@ -2080,6 +2079,7 @@ const I18N = {
     "hud.quit": "Выйти",
     "hud.quit.title": "Вернуться в меню (Esc)",
     "hud.audio.group": "Настройки звука",
+    "hud.topstrip": "Общие настройки",
     "hud.volume": "Уровень громкости",
     "hud.sfx.label": "SFX",
     "hud.mute.off": "Отключить звук",
@@ -2664,10 +2664,9 @@ const I18N = {
     "arena.stage.back": "‹ Выберите робота",
     "arena.stage.detailTitle": "СЕКТОР {stage} · {robot} · {role}",
     "arena.stage.detailSkill": "Модуль: {skill}",
-    "arena.stage.detailStats": "HP {hp} · Броня {armor}% · Сложность: {difficulty}",
+    "arena.stage.detailStats": "HP {hp} · Броня {armor}% · Сложность: {difficulty}"
   },
   "es-ES": {
-    "menu.settings": "AJUSTES",
     "hud.settings": "Configuración",
     "hud.settings.title": "Configuración (O)",
     "settings.title": "Configuración",
@@ -2848,6 +2847,7 @@ const I18N = {
     "brand.title": "OUT OF WARRANTY",
     "menu.tagline": "Iniciar el protocolo de asignación de arena",
     "menu.hint": "Elija una sección con el mouse",
+    "menu.hint.keys": "Tab / flechas para moverse · Enter para abrir",
     "menu.mode.computer.title": "Contra unidades automatizadas",
     "menu.mode.computer.sub": "1 operador versus 1 a 3 robots de fábrica",
     "menu.mode.arena.title": "Arena",
@@ -2861,9 +2861,8 @@ const I18N = {
     "menu.mode.market.subEmpty": "Depósito compartido • {scrap} de chatarra",
     "menu.mode.tutorial.title": "CÓMO JUGAR",
     "menu.mode.tutorial.sub": "Controles y reglas de los turnos",
-    "menu.badge.scrap": "{scrap} CHATARRA",
-    "menu.badge.workshop": "TALLER ›",
     "menu.mode.badge.ai": "CONTRA BOTS",
+    "menu.badge.scrapUnit": "CHATARRA",
     "menu.mode.badge.arena": "TORNEO DE ROBOTS",
     "menu.mode.badge.local": "2–6 JUGADORES",
     "menu.mode.badge.online": "P2P EN VIVO",
@@ -2945,6 +2944,7 @@ const I18N = {
     "hud.quit": "Salir",
     "hud.quit.title": "Volver al menú (Esc)",
     "hud.audio.group": "Configuración de sonido",
+    "hud.topstrip": "Controles generales",
     "hud.volume": "Nivel de volumen",
     "hud.sfx.label": "Efectos",
     "hud.mute.off": "Silenciar",
@@ -3529,10 +3529,9 @@ const I18N = {
     "arena.stage.back": "‹ Elija robot",
     "arena.stage.detailTitle": "SECTOR {stage} · {robot} · {role}",
     "arena.stage.detailSkill": "Módulo: {skill}",
-    "arena.stage.detailStats": "HP {hp} · Armadura {armor}% · Dificultad: {difficulty}",
+    "arena.stage.detailStats": "HP {hp} · Armadura {armor}% · Dificultad: {difficulty}"
   },
   "pt-BR": {
-    "menu.settings": "CONFIGURAÇÕES",
     "hud.settings": "Configurações",
     "hud.settings.title": "Configurações (O)",
     "settings.title": "Configurações",
@@ -3713,6 +3712,7 @@ const I18N = {
     "brand.title": "OUT OF WARRANTY",
     "menu.tagline": "Inicie o protocolo de alocação de arena",
     "menu.hint": "Escolha uma seção com o mouse",
+    "menu.hint.keys": "Tab / setas para mover · Enter para abrir",
     "menu.mode.computer.title": "Contra unidades automatizadas",
     "menu.mode.computer.sub": "1 operador vs 1–3 robôs de fábrica",
     "menu.mode.arena.title": "Arena",
@@ -3726,9 +3726,8 @@ const I18N = {
     "menu.mode.market.subEmpty": "Depósito compartilhado • {scrap} de sucata",
     "menu.mode.tutorial.title": "COMO JOGAR",
     "menu.mode.tutorial.sub": "Controles e regras dos turnos",
-    "menu.badge.scrap": "{scrap} SUCATA",
-    "menu.badge.workshop": "OFICINA ›",
     "menu.mode.badge.ai": "VS BOTS",
+    "menu.badge.scrapUnit": "SUCATA",
     "menu.mode.badge.arena": "TORNEIO DE ROBÔ",
     "menu.mode.badge.local": "2–6 JOGADORES",
     "menu.mode.badge.online": "P2P AO VIVO",
@@ -3810,6 +3809,7 @@ const I18N = {
     "hud.quit": "Sair",
     "hud.quit.title": "Voltar ao menu (Esc)",
     "hud.audio.group": "Configurações de som",
+    "hud.topstrip": "Controles gerais",
     "hud.volume": "Nível de volume",
     "hud.sfx.label": "SFX",
     "hud.mute.off": "Silenciar",
@@ -4562,7 +4562,7 @@ const DATA_CATALOGS = [
       { key: "name", id: "id", at: ["name"] },
       { key: "special", id: "id", at: ["special"] },
       { key: "desc", id: "id", at: ["desc"] },
-    ],
+    ]
   },
   {
     get: () => { try { return PARTS; } catch (e) { return null; } },
@@ -4574,7 +4574,7 @@ const DATA_CATALOGS = [
     paths: [
       { key: "label", id: "id", at: ["label"] },
       { key: "desc", id: "id", at: ["desc"] },
-    ],
+    ]
   },
   {
     get: () => { try { return CHARACTERS; } catch (e) { return null; } },
@@ -4585,14 +4585,14 @@ const DATA_CATALOGS = [
       { key: "role", id: "id", at: ["role"] },
       { key: "skill.label", id: "id", at: ["skill", "label"] },
       { key: "skill.desc", id: "id", at: ["skill", "desc"] },
-    ],
+    ]
   },
   {
     // Servis seviyesi ödülleri (progression.js): "açılan içerik" adları maç
     // sonu kaplamasında görünür. Kimlik seviye numarasıdır.
     get: () => { try { return SERVICE_LEVELS; } catch (e) { return null; } },
     prefix: "service",
-    paths: [{ key: "unlock", id: "level", at: ["unlock"] }],
+    paths: [{ key: "unlock", id: "level", at: ["unlock"] }]
   },
   {
     get: () => { try { return MAPS; } catch (e) { return null; } },
@@ -4606,7 +4606,7 @@ const DATA_CATALOGS = [
       // aynı adı paylaşır, tek çeviri yeter (ayrı önek: harita kimliğiyle
       // karışmasın diye).
       { key: "zoneLabel", id: "zoneId", at: ["zoneLabel"], prefix: "mapzone" },
-    ],
+    ]
   },
 ];
 

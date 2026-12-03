@@ -71,6 +71,9 @@
       <!-- Ses denetimi HUD'un dışında, sahneye sabit: HUD menülerde gizlenirken
            (karakter/harita/atölye ekranları) da erişilebilir kalır.
            Oyun sesleri ve arka plan müziği ayrı ayrı ayarlanabilir. -->
+      <!-- Üst şerit: ses, dil ve rapor tek bir kontrol grubu olarak sağ üstte.
+           Ses bloğu hover/odak ile açılır; dil ve rapor ikon düğmesi olarak kalır. -->
+      <div id="top-strip" role="group" aria-label="Genel denetimler" data-i18n-aria="hud.topstrip">
       <div id="audio-control" role="group" aria-label="Ses ayarları" data-i18n-aria="hud.audio.group">
         <div class="audio-row" id="sfx-row">
           <button id="mute-btn" type="button" title="Sesi kapat (M)" data-i18n-title="hud.mute.off" aria-label="Sesi kapat" data-i18n-aria="hud.mute.off" aria-pressed="false">
@@ -123,6 +126,7 @@
           🐞 <span data-i18n="hud.report">Rapor</span>
         </button>
       </div>
+      </div><!-- /#top-strip -->
 
       <canvas id="game" width="960" height="540"></canvas>
 

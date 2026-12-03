@@ -1003,6 +1003,7 @@ class Game {
   renderModeSelect(ctx) {
     const W = this.W, H = this.H;
     const timeMs = this.renderTimeMs || 0;
+    const layout = _menuLayout(W, H);
 
     // Fabrika dokusu arka planda kalır; siber-ızgara ve parçacıklar derinlik katar.
     drawClouds(ctx, W, "rgba(190,215,240,0.14)");
@@ -1018,59 +1019,55 @@ class Game {
       ctx.fillRect(0, 0, W, H);
     }
 
-    // ── Sol Üst: Ayarlar Butonu & Operatör Kaynak Rozeti ─────────────────
-    const topY = 16, btnH = 28;
+    // ── Sol Üst: Ayarlar dişlisi + Hurda rozeti (tek aksiyon) ──────────────
+    const topY = layout.topBar.y, btnH = layout.topBar.h;
 
-    // Ayarlar düğmesi (Sol üst — Hurda'nın solunda)
-    const setBtnX = 18, setBtnY = topY, setBtnW = 112;
+    // Ayarlar düğmesi: yalnız dişli glifi
+    const setBtnX = layout.margin, setBtnY = topY, setBtnW = btnH;
     const setHovered = this.input.mouseX >= setBtnX && this.input.mouseX <= setBtnX + setBtnW && this.input.mouseY >= setBtnY && this.input.mouseY <= setBtnY + btnH;
     this._settingsBtnRect = { x: setBtnX, y: setBtnY, w: setBtnW, h: btnH };
     _csPanel(ctx, setBtnX, setBtnY + (setHovered ? -1 : 0), setBtnW, btnH, {
       variant: "control",
       frame: setHovered ? "button.hover" : "button.idle",
-      accent: setHovered ? "#71d3bd" : "rgba(113,211,189,0.45)",
+      accent: setHovered ? "#71d3bd" : "rgba(113,211,189,0.42)",
       hover: setHovered, glow: setHovered, rivets: false,
-      fillTop: setHovered ? "rgba(113,211,189,0.22)" : "rgba(113,211,189,0.06)",
+      fillTop: setHovered ? "rgba(113,211,189,0.2)" : "rgba(113,211,189,0.05)",
     });
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = setHovered ? "#ffffff" : "#cfe0ee";
-    ctx.font = uiTextFont(11, 700);
-    ctx.fillText("⚙ " + t("menu.settings", "AYARLAR"), setBtnX + setBtnW / 2, setBtnY + btnH / 2 + (setHovered ? -1 : 0));
+    ctx.font = uiTextFont(18, 700);
+    ctx.fillText("⚙︎", setBtnX + setBtnW / 2, setBtnY + btnH / 2 + (setHovered ? -1 : 0));
 
-    // Hurda Rozeti (Ayarlar'ın sağında)
+    // Hurda rozeti: yalnız değer gösterir; atölye girişi servis tile'ında yaşar.
     const scrap = this.profile ? this.profile.scrap : START_SCRAP;
-    const badgeW = 154, badgeH = btnH;
+    const badgeW = 118, badgeH = btnH;
     const badgeX = setBtnX + setBtnW + 8, badgeY = topY;
-    const badgeHovered = this.input.mouseX >= badgeX && this.input.mouseX <= badgeX + badgeW && this.input.mouseY >= badgeY && this.input.mouseY <= badgeY + badgeH;
-    this._scrapBadgeRect = { x: badgeX, y: badgeY, w: badgeW, h: badgeH };
-    _csPanel(ctx, badgeX, badgeY + (badgeHovered ? -1 : 0), badgeW, badgeH, {
+    _csPanel(ctx, badgeX, badgeY, badgeW, badgeH, {
       variant: "control",
       frame: "badge",
-      accent: badgeHovered ? "#ffd27a" : "rgba(244,189,98,0.45)",
-      hover: badgeHovered, glow: badgeHovered, rivets: false,
-      fillTop: badgeHovered ? "rgba(244,189,98,0.22)" : "rgba(244,189,98,0.08)",
+      accent: "rgba(244,189,98,0.34)",
+      rivets: false,
+      fillTop: "rgba(244,189,98,0.06)",
     });
-    const workshopLabel = t("menu.badge.workshop", "ATÖLYE ›");
-    ctx.textAlign = "right";
-    ctx.font = uiTextFont(10, 600);
-    ctx.fillStyle = badgeHovered ? "#71d3bd" : "#8fa6bd";
-    const workshopMaxWidth = badgeW * 0.38;
-    ctx.fillText(workshopLabel, badgeX + badgeW - 8, badgeY + badgeH / 2 + (badgeHovered ? -1 : 0), workshopMaxWidth);
-    const workshopWidth = Math.min(ctx.measureText(workshopLabel).width, workshopMaxWidth);
     ctx.textAlign = "left"; ctx.textBaseline = "middle";
     ctx.font = uiTitleFont(11, 700);
-    ctx.fillStyle = badgeHovered ? "#ffffff" : "#ffd27a";
-    const scrapLabel = "🪙 " + t("menu.badge.scrap", "{scrap} Hurda", { scrap });
-    const scrapMaxWidth = Math.max(24, badgeW - 28 - workshopWidth - 8);
-    ctx.fillText(scrapLabel, badgeX + 10, badgeY + badgeH / 2 + (badgeHovered ? -1 : 0), scrapMaxWidth);
+    ctx.fillStyle = "#ffd27a";
+    ctx.fillText("🪙", badgeX + 9, badgeY + badgeH / 2);
+    ctx.textAlign = "right";
+    ctx.font = uiTitleFont(12, 700);
+    ctx.fillText(String(scrap), badgeX + badgeW - 42, badgeY + badgeH / 2);
+    ctx.textAlign = "right";
+    ctx.font = uiTitleFont(8.5, 700);
+    ctx.fillStyle = _hexA("#ffd27a", 0.6);
+    ctx.fillText(t("menu.badge.scrapUnit", "HURDA"), badgeX + badgeW - 9, badgeY + badgeH / 2 + 0.5);
 
     // ── Başlık Alanı (Logo & Endüstriyel Damga) ───────────────────────────
     const titleText = t("brand.title", GAME_TITLE);
     const logo = typeof assetImage === "function" ? assetImage("menu/out-of-warranty-logo") : null;
     if (logo) {
-      const logoW = Math.min(W * 0.47, H * 0.83);
+      const logoW = layout.logo.w;
       const logoH = logoW * logo.naturalHeight / logo.naturalWidth;
-      ctx.drawImage(logo, W * 0.59 - logoW / 2, (H * 0.3 - logoH) / 2, logoW, logoH);
+      ctx.drawImage(logo, layout.logo.cx - logoW / 2, layout.logo.y + (layout.logo.h - logoH) / 2, logoW, logoH);
     } else {
         const titleY = H * 0.052;
 
@@ -1125,41 +1122,31 @@ class Game {
       { action: "tutorial", art: "menu/key-art-service-tutorial", icon: "soru", accent: "#4fc3f7", title: t("menu.mode.tutorial.title", "NASIL OYNANIR"), sub: t("menu.mode.tutorial.sub", "Kontroller ve tur kuralları") },
     ];
 
-    // Kart yerleşimi: üstte 4 mod kartı, altta kompakt servis kartları
-    const gap = 16;
-    const primaryCount = 4;
-    const utilityCount = items.length - primaryCount;
-    const primaryW = Math.min(276, (W - 48 - gap * (primaryCount - 1)) / primaryCount);
-    const primaryH = Math.min(182, H * 0.35);
-    const utilityH = Math.min(92, H * 0.185);
-    const primaryY = H * 0.30;
-    const utilityY = H - utilityH - 44;
-    const primaryStartX = (W - (primaryW * primaryCount + gap * (primaryCount - 1))) / 2;
-    const utilityW = (W - 48 - gap * (utilityCount - 1)) / utilityCount;
-    const utilityStartX = (W - (utilityW * utilityCount + gap * (utilityCount - 1))) / 2;
+    // ── Yerleşim: 2x2 mod kartı + 3 servis tile (saf geometri) ────────────
 
     this._modeRects = [];
+    const focusedIdx = typeof this._menuFocus === "number" ? this._menuFocus : -1;
     for (let i = 0; i < items.length; i++) {
-      const it = items[i], primary = i < primaryCount;
-      const x = primary ? primaryStartX + i * (primaryW + gap) : utilityStartX + (i - primaryCount) * (utilityW + gap);
-      const y = primary ? primaryY : utilityY;
-      const w = primary ? primaryW : utilityW;
-      const h = primary ? primaryH : utilityH;
+      const it = items[i], primary = i < PRIMARY_MODE_COUNT;
+      const box = primary ? layout.cards[i] : layout.services[i - PRIMARY_MODE_COUNT];
+      const x = box.x, y = box.y, w = box.w, h = box.h;
       const hovered = this.input.mouseX >= x && this.input.mouseX <= x + w && this.input.mouseY >= y && this.input.mouseY <= y + h;
+      const isFocus = focusedIdx === i;
       this._modeRects.push({ x, y, w, h, action: it.action });
-      const hy = y + (hovered ? -4 : 0);
+      const hy = y + (hovered || isFocus ? -2 : 0);
 
       // Kart Paneli
       _csPanel(ctx, x, hy, w, h, {
         variant: "control",
-        accent: hovered ? it.accent : _hexA(it.accent, 0.58),
-        hover: hovered, glow: true, rivets: false,
-        fillTop: hovered ? _hexA(it.accent, 0.22) : _hexA(it.accent, 0.08),
+        frame: hovered || isFocus ? "button.hover" : "panel.md",
+        accent: hovered || isFocus ? it.accent : _hexA(it.accent, 0.5),
+        hover: hovered, selected: isFocus, glow: hovered, rivets: false,
+        fillTop: hovered || isFocus ? _hexA(it.accent, 0.16) : _hexA(it.accent, 0.04),
       });
       if (menuBackdrop) {
         ctx.save();
         _panelPath(ctx, x + 1, hy + 1, w - 2, h - 2, 7);
-        ctx.fillStyle = "rgba(5, 12, 17, 0.26)";
+        ctx.fillStyle = "rgba(5, 12, 17, 0.22)";
         ctx.fill();
         ctx.restore();
       }
@@ -1168,110 +1155,150 @@ class Game {
         ? "menu/mode-" + it.action
         : "menu/service-" + it.action);
       const cardArt = typeof assetImage === "function" ? assetImage(artId) : null;
-      if (cardArt) {
-        ctx.save();
-        _panelPath(ctx, x + 2, hy + 2, w - 4, primary ? 122 : h - 4, 6);
-        ctx.clip();
-        if (primary) {
-          const sourceH = cardArt.naturalWidth * (118 / (w - 4));
-          const sourceY = Math.max(0, Math.min(cardArt.naturalHeight - sourceH, cardArt.naturalHeight * 0.68 - sourceH / 2));
-          ctx.drawImage(cardArt, 0, sourceY, cardArt.naturalWidth, sourceH, x + 2, hy + 2, w - 4, 120);
-          const fade = ctx.createLinearGradient(0, hy + 96, 0, hy + 122);
-          fade.addColorStop(0, "rgba(8, 13, 18, 0)");
-          fade.addColorStop(1, "rgba(8, 13, 18, 0.82)");
-          ctx.fillStyle = fade;
-          ctx.fillRect(x + 2, hy + 96, w - 4, 26);
-        } else {
-          ctx.drawImage(cardArt, 0, 0, cardArt.naturalWidth, cardArt.naturalHeight, x, hy, 140, h);
-        }
-        ctx.restore();
-      }
-
-      // Kart üstü renkli accent şeridi (3px)
-      ctx.fillStyle = hovered ? it.accent : _hexA(it.accent, 0.75);
-      ctx.fillRect(x + 10, hy + 1, w - 20, 2.5);
-
       if (primary) {
-        // Sağ üst köşe rozeti (Badge)
+        // Sanat paneli: kartın sağında tam boy; kırpma karakter bandını korur.
+        const artW = Math.min(150, Math.round(w * 0.34));
+        const destW = artW - 4, destH = h - 8;
+        const panelX = x + w - artW;
+        if (cardArt) {
+          ctx.save();
+          _panelPath(ctx, panelX, hy + 4, destW, destH, 6);
+          ctx.clip();
+          let srcW = cardArt.naturalWidth;
+          let srcH = srcW * (destH / destW);
+          if (srcH > cardArt.naturalHeight) {
+            srcH = cardArt.naturalHeight;
+            srcW = srcH * (destW / destH);
+          }
+          const srcX = Math.max(0, (cardArt.naturalWidth - srcW) / 2);
+          const srcY = Math.max(0, Math.min(cardArt.naturalHeight - srcH, cardArt.naturalHeight * 0.62 - srcH / 2));
+          ctx.drawImage(cardArt, srcX, srcY, srcW, srcH, panelX, hy + 4, destW, destH);
+          const fade = ctx.createLinearGradient(panelX - 34, 0, panelX + 8, 0);
+          fade.addColorStop(0, "rgba(8, 13, 18, 0.92)");
+          fade.addColorStop(1, "rgba(8, 13, 18, 0)");
+          ctx.fillStyle = fade;
+          ctx.fillRect(panelX - 34, hy + 4, 42, destH);
+          ctx.restore();
+        } else {
+          _msIcon(ctx, it.icon, panelX + destW / 2, hy + h / 2, it.accent, hovered || isFocus);
+        }
+
+        // Sol kenar accent şeridi
+        ctx.fillStyle = hovered || isFocus ? it.accent : _hexA(it.accent, 0.7);
+        ctx.fillRect(x + 3, hy + 14, 3, h - 28);
+
+        const textX = x + 18;
+        const textW = w - artW - 34;
+
+        // Rozet çipi
         if (it.badge) {
           ctx.font = uiTitleFont(9.5, 700);
-          const badgePillH = 17;
-          const badgePillW = Math.min(w - 16, Math.max(76, ctx.measureText(it.badge).width + 12));
-          const badgePillX = x + w - badgePillW - 8;
-          const badgePillY = hy + 8;
-          if (!_uiFrame(ctx, "badge", badgePillX, badgePillY, badgePillW, badgePillH)) {
-            ctx.fillStyle = hovered ? _hexA(it.accent, 0.25) : "rgba(0,0,0,0.45)";
-            ctx.strokeStyle = _hexA(it.accent, hovered ? 0.9 : 0.4);
+          const chipH = 18;
+          const chipW = Math.min(textW, Math.max(64, ctx.measureText(it.badge).width + 14));
+          if (!_uiFrame(ctx, "chip", textX, hy + 12, chipW, chipH)) {
+            ctx.fillStyle = _hexA(it.accent, hovered || isFocus ? 0.2 : 0.1);
+            ctx.strokeStyle = _hexA(it.accent, hovered || isFocus ? 0.85 : 0.38);
             ctx.lineWidth = 1;
-            _panelPath(ctx, badgePillX, badgePillY, badgePillW, badgePillH, 3);
+            _panelPath(ctx, textX, hy + 12, chipW, chipH, 3);
             ctx.fill(); ctx.stroke();
           }
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.fillStyle = hovered ? "#ffffff" : it.accent;
-          ctx.fillText(it.badge, badgePillX + badgePillW / 2, badgePillY + badgePillH / 2, badgePillW - 8);
+          ctx.fillStyle = hovered || isFocus ? "#ffffff" : _hexA(it.accent, 0.95);
+          ctx.fillText(it.badge, textX + chipW / 2, hy + 21, chipW - 8);
         }
 
-        // Görsel hazır değilse mevcut ikon çizimi yedek olarak kalır.
-        if (!cardArt) _msIcon(ctx, it.icon, x + w / 2, hy + 62, it.accent, hovered);
-
-        // Başlık
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        const title = _fitTextLines(ctx, it.title, w - 24, 18, uiTitleFont, 2, 13);
-        const sub = _fitTextLines(ctx, it.sub, w - 26, 11.5, (p) => uiTextFont(p), 2, 10);
-        ctx.fillStyle = hovered ? "#ffffff" : "#eef5ff";
-        const titleY = hy + 126;
-        title.lines.forEach((line, row) => ctx.fillText(line, x + w / 2, titleY + row * (title.px + 2)));
-
-        // Alt Açıklama
-        ctx.fillStyle = hovered ? "#cfe0ee" : "#8fa6bd";
-        const subY = Math.max(hy + h - 22, titleY + title.lines.length * (title.px + 2) + 2);
-        sub.lines.forEach((line, row) => ctx.fillText(line, x + w / 2, subY + row * 12));
-
-        // Hover durumunda alt buton rozeti
-        if (hovered) {
-          ctx.font = uiTitleFont(9, 700);
-          ctx.fillStyle = it.accent;
-          ctx.fillText(t("menu.card.enter", "BAŞLAT ➔"), x + w / 2, hy + h - 8);
-        }
-      } else {
-        // Kompakt alt kartlar (Atölye, Pazar, Nasıl Oynanır)
-        if (!cardArt) _msIcon(ctx, it.icon, x + 70, hy + h / 2, it.accent, hovered);
+        // Başlık: tek satır, sol hizalı (gerekirse 16px'e kadar küçülür)
         ctx.textAlign = "left"; ctx.textBaseline = "middle";
-        const textX = cardArt ? x + 150 : x + 100;
-        const textW = cardArt ? w - 174 : w - 126;
-        const title = _fitTextLines(ctx, it.title, textW, 15, uiTitleFont, 1, 11);
-        const sub = _fitTextLines(ctx, it.sub, textW, 10.5, (p) => uiTextFont(p), 2, 9);
+        const title = _fitTextLines(ctx, it.title, textW, 20, uiTitleFont, 1, 16);
+        ctx.fillStyle = hovered || isFocus ? "#ffffff" : "#eef5ff";
+        ctx.fillText(title.lines[0], textX, hy + 50, textW);
 
-        // Başlık
-        ctx.fillStyle = hovered ? "#ffffff" : "#eef5ff";
-        ctx.fillText(title.lines[0], textX, hy + h / 2 - 12);
+        // Açıklama: en çok 2 satır
+        const sub = _fitTextLines(ctx, it.sub, textW, 12.5, (p) => uiTextFont(p), 2, 11);
+        ctx.fillStyle = hovered || isFocus ? "#cfe0ee" : "#93a9bd";
+        sub.lines.forEach((line, row) => ctx.fillText(line, textX, hy + 72 + row * 16));
 
-        // Alt metin
-        ctx.fillStyle = hovered ? "#cfe0ee" : "#8fa6bd";
-        sub.lines.forEach((line, row) => ctx.fillText(line, textX, hy + h / 2 + 11 + row * 12));
+        // CTA: her zaman görünür, hover/odakta tam parlar (kart altındaki boşluğu doldurur)
+        ctx.textAlign = "right";
+        ctx.font = uiTitleFont(10, 700);
+        ctx.fillStyle = hovered || isFocus ? it.accent : _hexA(it.accent, 0.45);
+        ctx.fillText(t("menu.card.enter", "BAŞLAT ➔"), x + w - artW - 14, hy + h - 18);
+      } else {
+        // Servis tile: ikon plakası + başlık + 2 satır meta (sanat thumbnail yok)
+        const iconPlate = 44;
+        const plateX = x + 14, plateY = hy + (h - iconPlate) / 2;
+        if (!_uiFrame(ctx, "chip", plateX, plateY, iconPlate, iconPlate)) {
+          ctx.fillStyle = _hexA(it.accent, hovered || isFocus ? 0.2 : 0.1);
+          ctx.strokeStyle = _hexA(it.accent, hovered || isFocus ? 0.8 : 0.35);
+          ctx.lineWidth = 1;
+          _panelPath(ctx, plateX, plateY, iconPlate, iconPlate, 4);
+          ctx.fill(); ctx.stroke();
+        }
+        // Atlas plakası koyu kalır: ikonun okunması için accent tint + halka
+        ctx.save();
+        ctx.globalAlpha = hovered || isFocus ? 0.34 : 0.24;
+        ctx.fillStyle = it.accent;
+        _panelPath(ctx, plateX + 2, plateY + 2, iconPlate - 4, iconPlate - 4, 4);
+        ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = hovered || isFocus ? 0.9 : 0.5;
+        ctx.strokeStyle = it.accent;
+        ctx.lineWidth = 1;
+        _panelPath(ctx, plateX + 0.5, plateY + 0.5, iconPlate - 1, iconPlate - 1, 4);
+        ctx.stroke();
+        ctx.restore();
+        _msIcon(ctx, it.icon, plateX + iconPlate / 2, plateY + iconPlate / 2, it.accent, hovered || isFocus);
 
-        // Sağ ok glifi
-        ctx.textAlign = "right"; ctx.textBaseline = "middle";
-        ctx.font = uiTitleFont(13, 700);
-        ctx.fillStyle = hovered ? it.accent : "rgba(143, 166, 189, 0.4)";
-        ctx.fillText("›", x + w - 12, hy + h / 2);
+        const textX = plateX + iconPlate + 12;
+        const textW = x + w - textX - 30;
+
+        ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        const title = _fitTextLines(ctx, it.title, textW, 14, uiTitleFont, 1, 12);
+        const sub = _fitTextLines(ctx, it.sub, textW, 11.5, (p) => uiTextFont(p), 2, 10);
+
+        const titleH = title.px + 4;
+        const subH = sub.lines.length * 15;
+        const blockTop = hy + (h - (titleH + 2 + subH)) / 2;
+        ctx.fillStyle = hovered || isFocus ? "#ffffff" : "#eef5ff";
+        ctx.fillText(title.lines[0], textX, blockTop + titleH / 2, textW);
+        ctx.fillStyle = hovered || isFocus ? "#cfe0ee" : "#8fa6bd";
+        sub.lines.forEach((line, row) => ctx.fillText(line, textX, blockTop + titleH + 2 + row * 15 + 7));
+
+        if (hovered || isFocus) {
+          ctx.textAlign = "right";
+          ctx.font = uiTitleFont(13, 700);
+          ctx.fillStyle = it.accent;
+          ctx.fillText("›", x + w - 14, hy + h / 2);
+        } else {
+          ctx.textAlign = "right";
+          ctx.font = uiTitleFont(13, 700);
+          ctx.fillStyle = _hexA(it.accent, 0.38);
+          ctx.fillText("›", x + w - 14, hy + h / 2);
+        }
+      }
+
+      // Klavye odak halkası: hover'dan bağımsız 2px accent çerçeve
+      if (isFocus) {
+        ctx.save();
+        ctx.strokeStyle = it.accent;
+        ctx.lineWidth = 2;
+        _panelPath(ctx, x + 2, hy + 2, w - 4, h - 4, 6);
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
     // ── Alt Bar: Konsol İpucu ve Sistem Durumu ────────────────────────────
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillStyle = "#718994"; ctx.font = uiTitleFont(10, 600);
-    ctx.fillText("‹ " + t("menu.hint", "Fare ile bir bölme seç") + " ›", W / 2, H - 18);
+    ctx.fillStyle = "#9db2c4"; ctx.font = uiTitleFont(10, 600);
+    ctx.fillText("‹ " + t("menu.hint", "Fare ile bir bölme seç") + "  ·  " + t("menu.hint.keys", "Tab / oklar gez · Enter aç") + " ›", W / 2, layout.footerY);
 
-    // Sağ alt: Sistem Hazır Rozeti & Sürüm
-    if (typeof GAME_VERSION !== "undefined") {
-      ctx.textAlign = "right"; ctx.textBaseline = "middle";
-      const footY = H - 18;
-      // Yeşil canlı durum ledi
-      ctx.fillStyle = "#63e6be";
-      ctx.font = uiTitleFont(9, 700);
-      ctx.fillText("● " + t("menu.status.ready", "SİSTEM HAZIR") + "  |  v" + GAME_VERSION + (typeof GAME_CHANNEL === "undefined" ? "" : " · " + GAME_CHANNEL), W - 18, footY);
-    }
+    // Sağ alt: yalnız sistem durumu (sürüm bilgisi Ayarlar > Hakkında'da)
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#63e6be";
+    ctx.font = uiTitleFont(9.5, 700);
+    ctx.fillText("● " + t("menu.status.ready", "SİSTEM HAZIR"), W - layout.margin, layout.footerY);
   }
 
   // ── Zorluk seçimi (DIFFICULTY_SELECT) ────────────────────────────────────
@@ -2653,11 +2680,6 @@ class Game {
   }
 
   handleModeSelectClick(mx, my) {
-    if (this._scrapBadgeRect && this.hitRect(this._scrapBadgeRect, mx, my)) {
-      SFX.uiClick();
-      this.openWorkshop();
-      return;
-    }
     if (this._settingsBtnRect && this.hitRect(this._settingsBtnRect, mx, my)) {
       SFX.uiClick();
       this.openSettings();
@@ -2665,15 +2687,46 @@ class Game {
     }
     for (const r of this._modeRects || []) {
       if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
-        SFX.uiClick();
-        if (r.action === "workshop") this.openWorkshop();
-        else if (r.action === "market") this.openMarket();
-        else if (r.action === "tutorial") this.openTutorial();
-        else if (r.action === "online") this.openOnline();
-        else this.beginMode(r.action);
+        this._menuFocus = -1;
+        this._activateModeAction(r.action);
         return;
       }
     }
+  }
+
+  // Ana menü: Tab/ok tuşları odak taşır, Enter/Space odaktaki bölümü açar.
+  handleModeSelectKey(e) {
+    if (this.state !== "MODE_SELECT") return false;
+    const total = (this._modeRects || []).length || MENU_TILE_COUNT;
+    const key = e.key;
+    const next = key === "Tab" || key === "ArrowRight" || key === "ArrowDown" || key === "d" || key === "D" || key === "s" || key === "S";
+    const prev = key === "ArrowLeft" || key === "ArrowUp" || key === "a" || key === "A" || key === "w" || key === "W";
+    if (next || prev) {
+      e.preventDefault();
+      const base = typeof this._menuFocus === "number" && this._menuFocus >= 0 ? this._menuFocus : (next ? -1 : 0);
+      this._menuFocus = ((base + (next ? 1 : -1)) % total + total) % total;
+      if (typeof SFX !== "undefined" && SFX.uiHover) SFX.uiHover();
+      return true;
+    }
+    if (key === "Enter" || e.code === "Space") {
+      if (typeof this._menuFocus === "number" && this._menuFocus >= 0) {
+        e.preventDefault();
+        const rect = (this._modeRects || [])[this._menuFocus];
+        if (rect) this._activateModeAction(rect.action);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  _activateModeAction(action) {
+    if (!action) return;
+    if (typeof SFX !== "undefined") SFX.uiClick();
+    if (action === "workshop") this.openWorkshop();
+    else if (action === "market") this.openMarket();
+    else if (action === "tutorial") this.openTutorial();
+    else if (action === "online") this.openOnline();
+    else this.beginMode(action);
   }
 
   /* Başlangıç paketi beklenirken çizilen perde: iki taraf da aynı ekranı görür
@@ -3874,6 +3927,8 @@ class Game {
       }
       // Atölye: ok tuşları sayfa/dal gezinir, Enter/Space satın alır.
       if (this.state === "WORKSHOP" && this.handleWorkshopKey(e)) return;
+      // Ana menü: Tab/ok tuşları odaklanır, Enter/Space açar.
+      if (this.state === "MODE_SELECT" && this.handleModeSelectKey(e)) return;
       // Pazar: 1..5 sekmeler (cephane + dört yuva).
       if (this.state === "MARKET") {
         const idx = Number(e.key) - 1;
@@ -3958,6 +4013,8 @@ class Game {
       this.input.mouseX = (e.clientX - r.left) * (this.W / r.width);
       this.input.mouseY = (e.clientY - r.top) * (this.H / r.height);
       this.input.mouseMoved = true;
+      // Fare devralınca klavye odağı bırakılır (iki durum aynı anda görünmesin).
+      if (this.state === "MODE_SELECT" && this._menuFocus !== -1) this._menuFocus = -1;
     });
     this.canvas.addEventListener("mousedown", (e) => this.pressCanvas(e, e.button));
 
@@ -7454,13 +7511,80 @@ function marketTabLabel(id) {
 // verilen genişliğe oturtur (Russo One Segoe UI'dan geniş olduğu için uzun
 // başlıklar karttan taşabilirdi — kullanıcı bildirimiyle eklendi). Dönen
 // { lines, px } ile satır aralığı gerçek puntodan hesaplanır.
-function _fitTextLines(ctx, text, maxWidth, px, fontFn, maxLines, minPx) {
+// ── Ana menü (MODE_SELECT) yerleşimi ─────────────────────────────────────
+// Saf geometri: çizim kodu yalnız bu kutuya bakıyor, testler de aynı fonksiyonu
+// çağırıyor. Tüm değerler 960x540 iç koordinatında ve 4px ızgarasında.
+const PRIMARY_MODE_COUNT = 4;
+const MENU_TILE_COUNT = 7;
+
+function _menuLayout(W, H) {
+  const margin = 24, gap = 12, svcGap = 12;
+  const cardW = Math.round((W - margin * 2 - gap) / 2);
+  const cardH = Math.round(Math.min(128, H * 0.24));
+  const cardY = Math.round(H * 0.215);
+  const svcH = Math.round(Math.min(96, H * 0.178));
+  const svcY = H - svcH - 48;
+  const svcW = Math.round((W - margin * 2 - svcGap * 2) / 3);
+  const cards = [], services = [];
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 2; col++) {
+      cards.push({ x: margin + col * (cardW + gap), y: cardY + row * (cardH + gap), w: cardW, h: cardH });
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    services.push({ x: margin + i * (svcW + svcGap), y: svcY, w: svcW, h: svcH });
+  }
+  return {
+    margin, gap, svcGap, cards, services,
+    cardW, cardH, svcW, svcH,
+    logo: { cx: W / 2, y: 54, w: Math.min(320, W * 0.34), h: 54 },
+    topBar: { y: 12, h: 32 },
+    footerY: H - 18,
+  };
+}
+
+// Mod kartı metin bloğu: başlık bandı her zaman iki satır, açıklama ve CTA
+// bantları sabittir; böylece kart satırında tüm başlık ve açıklamalar hizalanır.
+function _modeCardTextLayout(hy, h, titleLineH, titleLines, subLines) {
+  const subLineH = 12, ctaBandH = 20;
+  const titleY = hy + 130;
+  const titleBandH = titleLineH * 2;
+  const subTop = titleY + titleBandH + 6;
+  const subBandBottom = hy + h - ctaBandH - 2;
+  return {
+    titleY,
+    titleBandH,
+    subY: Math.min(subTop, subBandBottom - (subLines - 1) * subLineH),
+    subLineH,
+    ctaY: hy + h - ctaBandH / 2 - 2,
+  };
+}
+
+function _fitTextLines(ctx, text, maxWidth, px, fontFn, maxLines, minPx, opts) {
   for (;;) {
     ctx.font = fontFn(px);
-    const rows = _wrapCanvasText(ctx, text, maxWidth);
+    let rows = _wrapCanvasText(ctx, text, maxWidth);
+    if (opts && opts.balance && rows.length === 2) rows = _balanceCanvasRows(ctx, text, maxWidth, rows);
     if (rows.length <= maxLines || px <= minPx) return { lines: rows, px };
     px -= 1;
   }
+}
+
+// İki satıra kırılan metni kelime sınırında dengeler: kısa tek kelimelik artık
+// satır ("... / Karşı") yerine iki eşit genişlikte satır üretir.
+function _balanceCanvasRows(ctx, text, maxWidth, fallback) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  if (words.length < 3) return fallback;
+  let best = null;
+  for (let i = 1; i < words.length; i++) {
+    const head = words.slice(0, i).join(" ");
+    const tail = words.slice(i).join(" ");
+    const headW = ctx.measureText(head).width, tailW = ctx.measureText(tail).width;
+    if (headW > maxWidth || tailW > maxWidth) continue;
+    const diff = Math.abs(headW - tailW);
+    if (!best || diff < best.diff) best = { diff, rows: [head, tail] };
+  }
+  return best ? best.rows : fallback;
 }
 
 // Karakter seçim ekranı için yardımcılar

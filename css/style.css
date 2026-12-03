@@ -3048,3 +3048,156 @@ kbd.accent {
   }
 }
 
+
+/* ── Üst şerit: ses + dil + rapor tek grupta ─────────────────────────────────
+   Dört ayrı mutlak konumlu kontrol yerine tek satır: ses bloğu hover/odakla
+   açılan bir panel, dil ve rapor ikon düğmesi. Çocuklar konumlarını şeritten alır. */
+#top-strip {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 2px 6px 2px 4px;
+  border: 1px solid #ffffff1c;
+  border-radius: 12px;
+  background: #0c1320ea;
+  box-shadow: 0 6px 18px #0006;
+  backdrop-filter: blur(10px);
+}
+#top-strip > * { position: static; top: auto; right: auto; }
+
+#audio-control {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 34px;
+  height: 30px;
+  padding: 2px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+#audio-control:hover,
+#audio-control:focus-within {
+  width: 200px;
+  height: auto;
+  padding: 6px 8px;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+  background: #0b1220f2;
+  box-shadow: 0 10px 24px #0009;
+  overflow: visible;
+  z-index: 9;
+}
+#audio-control:not(:hover):not(:focus-within) .audio-row { height: 26px; }
+#audio-control:not(:hover):not(:focus-within) #sfx-row > *:not(#mute-btn),
+#audio-control:not(:hover):not(:focus-within) #music-row { display: none; }
+#audio-control:not(:hover):not(:focus-within) #mute-btn { min-width: 0; width: 30px; padding: 0; }
+#audio-control:not(:hover):not(:focus-within) #mute-label { display: none; }
+#audio-control:hover #mute-label,
+#audio-control:focus-within #mute-label,
+#audio-control:hover #music-mute-label,
+#audio-control:focus-within #music-mute-label { display: inline; }
+
+#locale-control {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+}
+#locale-control > label { display: none; }
+#locale-select { max-width: 96px; height: 24px; }
+
+#feedback-control,
+#report-control { display: flex; align-items: center; height: 30px; }
+#feedback-btn,
+#report-btn {
+  width: 30px;
+  height: 30px;
+  min-width: 0;
+  padding: 0;
+  justify-content: center;
+  border-radius: 9px;
+  clip-path: none;
+  background: #121a24e0;
+  box-shadow: none;
+  font-size: 14px;
+}
+#feedback-btn span,
+#report-btn span { display: none; }
+#feedback-btn:hover,
+#report-btn:hover { background: #1b2734; }
+
+/* Üst şerit ince ayar: ikon boyutları ve seçici görünümü */
+#mute-btn svg,
+#music-mute-btn svg { width: 16px; height: 16px; display: block; }
+#audio-control:not(:hover):not(:focus-within) #mute-btn {
+  width: 30px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+#locale-control { color: #9fb4c4; }
+#locale-select {
+  height: 24px;
+  padding: 0 2px;
+  border: 1px solid #ffffff1c;
+  border-radius: 7px;
+  background: #0d1520;
+  color: #dbe7f0;
+  font-size: 11px;
+}
+#feedback-btn,
+#report-btn { color: #b9cbd8; }
+#feedback-btn:hover,
+#report-btn:hover { color: #eef5ff; }
+
+/* Daraltılmış ses bloğu: SVG yerine tek glif (16px'te net okunur) */
+#audio-control:not(:hover):not(:focus-within) #mute-btn svg { display: none; }
+#audio-control:not(:hover):not(:focus-within) #mute-btn::before {
+  content: "🔊";
+  font-size: 14px;
+  line-height: 1;
+}
+#top-strip { top: 12px; }
+
+/* Açılan ses paneli: satır toplamı panel genişliğine sığmalı (yüzde değerleri kırpılmasın) */
+#audio-control:hover,
+#audio-control:focus-within { width: 238px; }
+#audio-control:hover .audio-row,
+#audio-control:focus-within .audio-row { gap: 6px; }
+#audio-control:hover #volume-slider,
+#audio-control:focus-within #volume-slider,
+#audio-control:hover #music-volume-slider,
+#audio-control:focus-within #music-volume-slider { width: 74px; }
+#audio-control:hover #volume-value,
+#audio-control:focus-within #volume-value,
+#audio-control:hover #music-volume-value,
+#audio-control:focus-within #music-volume-value { min-width: 36px; }
+#audio-control:hover #mute-btn,
+#audio-control:focus-within #mute-btn,
+#audio-control:hover #music-mute-btn,
+#audio-control:focus-within #music-mute-btn { min-width: 64px; padding: 0 6px; }
+
+/* Açılan panelde mute düğmeleri düz çip olarak okunur (çerçeve içinde çerçeve olmasın) */
+#audio-control:hover #mute-btn,
+#audio-control:focus-within #mute-btn,
+#audio-control:hover #music-mute-btn,
+#audio-control:focus-within #music-mute-btn {
+  border: 1px solid #ffffff1a;
+  border-radius: 8px;
+  background: #ffffff0f;
+}

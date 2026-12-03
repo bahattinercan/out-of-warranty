@@ -18,7 +18,7 @@ const JS_DIR = path.join(__dirname, "..", "js");
 const FILES = ["i18n.js", "version.js", "portal.js", "diagnostics.js", "audio.js", "characters.js", "progression.js", "profile.js", "parts.js", "market.js", "assets-manifest.js", "assets.js", "ui-atlas.js", "maps.js", "skills.js", "skill-fx.js", "robot-animation-manifest.js", "robot-rig-runtime.js", "rigs/kopek.js", "robots.js", "terrain.js", "weapons.js", "entity.js", "projectile.js", "vfx.js", "ai.js", "game.js"];
 const bundle =
   FILES.map((f) => fs.readFileSync(path.join(JS_DIR, f), "utf8")).join("\n;\n") +
-  "\n;globalThis.__M = { CHARACTERS, MAPS, BIOMES, FACTORY_ZONES, PROP_DRAWERS, WEAPONS, SKILL_PROJECTILES, PROJECTILE_SHAPES, SHARED_SHAPES, PROJ_SUBSTEP, PROJ_MAX_SUBSTEPS, useSkill, drawCharExtras, drawRobot, robotMuzzlePoint, robotTopOffset, _rbProportions, RB_GUN_PIVOT_X, RB_GUN_PIVOT_Y, RB_GUN_MUZZLE, RB_VISUAL_SCALE, ROBOT_ANIMATIONS, ROBOT_ANIMATION_STATES, getRobotAnimationDef, resolveRobotAnimation, getRobotAnimationFrame, Entity, Projectile, Explosion, GRAVITY, Game, Terrain, BotController, AI_LIMITS, aiWorldKey, aiSimulateShot, aiCoarseCandidates, aiPathIsSafe, aiRandom, AI_DIFFICULTY, aiDamageMultiplier, aiAssignDamageScale, aiSelectWeapon, aiSelectRobot, aiSelectSkill, skillConsumesShot, SKILL_SHOT_KINDS, AI_SKILL_REPLACE_SCORE, " +
+  "\n;globalThis.__M = { CHARACTERS, MAPS, BIOMES, FACTORY_ZONES, PROP_DRAWERS, WEAPONS, SKILL_PROJECTILES, PROJECTILE_SHAPES, SHARED_SHAPES, PROJ_SUBSTEP, PROJ_MAX_SUBSTEPS, useSkill, drawCharExtras, drawRobot, robotMuzzlePoint, robotTopOffset, _rbProportions, _modeCardTextLayout, _menuLayout, MENU_TILE_COUNT, PRIMARY_MODE_COUNT, RB_GUN_PIVOT_X, RB_GUN_PIVOT_Y, RB_GUN_MUZZLE, RB_VISUAL_SCALE, ROBOT_ANIMATIONS, ROBOT_ANIMATION_STATES, getRobotAnimationDef, resolveRobotAnimation, getRobotAnimationFrame, Entity, Projectile, Explosion, GRAVITY, Game, Terrain, BotController, AI_LIMITS, aiWorldKey, aiSimulateShot, aiCoarseCandidates, aiPathIsSafe, aiRandom, AI_DIFFICULTY, aiDamageMultiplier, aiAssignDamageScale, aiSelectWeapon, aiSelectRobot, aiSelectSkill, skillConsumesShot, SKILL_SHOT_KINDS, AI_SKILL_REPLACE_SCORE, " +
   "SKILL_FX_SHAPES, SKILL_FX_KIND_DEFAULT, SKILL_FX_EXTENT, spawnSkillFx, updateSkillFx, drawSkillFx, drawSkillFxIcon, drawSkillAura, SkillFx, VFX, VFX_LIMITS, arenaOpponentRoster, " +
   "SERVICE_LEVELS, MAX_SERVICE_XP, MAX_TIER, MAX_ARENA_STAGE, START_SCRAP, BRANCHES, BRANCH_LABELS, TIER_COSTS, TIER_LEVEL_GATES, REWARD_BASE, DIFFICULTY_MULTIPLIER, levelForXp, xpForLevel, nextLevelXp, levelUpMessage, calculateMatchReward, resolveRobotBuild, upgradeEffectText, robotUpgradeSummary, totalTiers, sanitizeUpgrades, nextUpgradeStep, toSafeInt, defaultProfile, defaultRobotProgress, normalizeProfile, loadProfile, saveProfile, getRobotProgress, grantMatchReward, purchaseUpgrade, PROFILE_KEY, createSessionId, " +
   "DEFAULT_UNLOCKED_ROBOTS, ACCOUNT_LEVELS, ROBOT_PRICES, levelForAccountXp, xpForAccountLevel, nextAccountLevelXp, accountLevelUpBonus, accountLevelTitle, robotPriceSpec, isRobotUnlocked, canUnlockRobot, unlockRobot, " +
@@ -1716,6 +1716,47 @@ group("Düşman AI robot ve yetenek kararları");
   const chargeBot = new M.BotController(19);
   chargeBot.begin(chargeGame);
   check("atış güçlendirme becerisi atıştan önce planlanır", chargeBot.skillPhase === "before");
+}
+
+group("Ana menü yerleşimi");
+{
+  const W = 960, H = 540;
+  const layout = M._menuLayout(W, H);
+  check("menüde 4 mod kartı ve 3 servis tile var",
+    layout.cards.length === 4 && layout.services.length === 3);
+  check("tüm kutular tuval içinde kalır",
+    [...layout.cards, ...layout.services].every((b) => b.x >= 0 && b.y >= 0 && b.x + b.w <= W && b.y + b.h <= H));
+  check("kart sütunları arası boşluk 12px",
+    layout.cards[1].x - (layout.cards[0].x + layout.cards[0].w) === 12);
+  check("kart satırları üst üste binmez ve 12px arayla durur",
+    layout.cards[2].y - (layout.cards[0].y + layout.cards[0].h) === 12);
+  check("servis satırı kartların altında en az 8px boşlukla başlar",
+    layout.services[0].y >= layout.cards[2].y + layout.cards[2].h + 8);
+  check("logo yatayda tam ortada", layout.logo.cx === W / 2);
+  check("alt bilgi satırı tuval içinde", layout.footerY < H && layout.footerY > layout.services[0].y);
+  check("tüm boşluklar 4px ızgarasında",
+    [layout.margin, layout.gap, layout.svcGap, layout.cards[0].x].every((v) => v % 4 === 0));
+  check("7 bölme de tıklanabilir kutu üretir", layout.cards.length + layout.services.length === M.MENU_TILE_COUNT);
+}
+
+group("Mod kartı metin hizalaması");
+{
+  const layout = M._modeCardTextLayout;
+  const cardH = 210, cardY = 100, lineH = 20;
+  const singleTitled = layout(cardY, cardH, lineH, 1, 1);
+  const wrappedTitle = layout(cardY, cardH, lineH, 2, 1);
+  const wrappedSub = layout(cardY, cardH, lineH, 1, 2);
+
+  check("kart başlığı satır sayısından bağımsız aynı taban çizgisinde başlar",
+    singleTitled.titleY === wrappedTitle.titleY);
+  check("tek ve iki satırlık açıklama aynı hizada başlar",
+    singleTitled.subY === wrappedSub.subY);
+  check("açıklama başlık bandının altına oturur",
+    singleTitled.subY >= singleTitled.titleY + singleTitled.titleBandH);
+  check("iki satırlık açıklama CTA bandına değmez",
+    wrappedSub.subY + wrappedSub.subLineH <= wrappedSub.ctaY - 8);
+  check("CTA satırı kartın alt kenarının içinde kalır",
+    wrappedSub.ctaY < cardY + cardH && wrappedSub.ctaY > wrappedSub.subY);
 }
 
 group("Mod seçimi ve bot turu entegrasyonu");
