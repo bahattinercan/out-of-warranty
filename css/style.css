@@ -207,7 +207,7 @@ html, body {
   display: flex;
   align-items: stretch;
   gap: 10px;
-  height: 108px;
+  height: var(--battle-bar-h);
   padding: 7px 9px;
   background:
     var(--strip) top / 100% 3px no-repeat,
@@ -615,46 +615,51 @@ html, body {
 #volume-slider::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
-  width: 12px;
-  height: 12px;
-  margin-top: -4px;
-  border: 2px solid #101525;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border: 5px solid transparent;
   border-radius: 50%;
   background: var(--audio-accent);
-  box-shadow: 0 0 0 1px var(--audio-accent);
+  background-clip: padding-box;
+  box-shadow: none;
 }
 #music-volume-slider::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
-  width: 12px;
-  height: 12px;
-  margin-top: -4px;
-  border: 2px solid #101525;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border: 5px solid transparent;
   border-radius: 50%;
   background: var(--music-accent);
-  box-shadow: 0 0 0 1px var(--music-accent);
+  background-clip: padding-box;
+  box-shadow: none;
 }
 #volume-slider::-moz-range-thumb {
-  width: 9px;
-  height: 9px;
-  border: 2px solid #101525;
+  width: 20px;
+  height: 20px;
+  border: 5px solid transparent;
   border-radius: 50%;
   background: var(--audio-accent);
-  box-shadow: 0 0 0 1px var(--audio-accent);
+  background-clip: padding-box;
+  box-shadow: none;
 }
 #music-volume-slider::-moz-range-thumb {
-  width: 9px;
-  height: 9px;
-  border: 2px solid #101525;
+  width: 20px;
+  height: 20px;
+  border: 5px solid transparent;
   border-radius: 50%;
   background: var(--music-accent);
-  box-shadow: 0 0 0 1px var(--music-accent);
+  background-clip: padding-box;
+  box-shadow: none;
 }
 #mute-btn:focus-visible, #music-mute-btn:focus-visible, #volume-slider:focus-visible, #music-volume-slider:focus-visible { outline: 2px solid #ffe45e; outline-offset: 3px; }
 #volume-value { min-width: 32px; color: var(--audio-accent); font-size: 11px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 #music-volume-value { min-width: 32px; color: var(--music-accent); font-size: 11px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
   #stage { --audio-reserve: 186px; }
+  #hud .center { max-width: 100%; }
   #audio-control { gap: 4px; padding: 4px; }
   .audio-row { gap: 6px; height: 24px; }
   #volume-slider, #music-volume-slider { width: 56px; }
@@ -665,6 +670,7 @@ html, body {
 
 #stage {
   --audio-reserve: 234px; /* sağ üstteki ses denetimine ayrılan yer */
+  --battle-bar-h: 108px; /* alt savaş bandı yüksekliği; #mobile-controls bunun üstünde kalır */
   position: relative;
   flex: 1;
   min-height: 0;
@@ -963,7 +969,7 @@ canvas#game {
 }
 
 #battle-bar {
-  height: 112px;
+  height: var(--battle-bar-h);
   padding: 9px 12px 10px;
   gap: 12px;
   background: linear-gradient(180deg, #17282eeF, #0b171df5);
@@ -1089,27 +1095,14 @@ canvas#game {
   outline-offset: 3px;
 }
 
-@media (pointer: coarse) {
-  #fullscreen-btn,
-  #feedback-btn,
-  #settings-btn,
-  #quit-btn,
-  #mute-btn,
-  #music-mute-btn,
-  #report-btn,
-  #locale-select,
-  #volume-slider,
-  #music-volume-slider {
-    min-block-size: 44px;
-    min-inline-size: 44px;
-  }
-}
-
 /* Yatay telefonlarda CSS viewport'u 760px'i geçebilir; yalnız genişlik
    breakpoint'ine güvenmek masaüstü HUD'unu dokunmatik ekrana taşır. Kontrolleri
    tek üst şeritte tutup savaş alt bandını D-pad için ölçülebilir bir referans yap. */
 @media (pointer: coarse) and (orientation: landscape) {
-  #stage { --audio-reserve: 390px; }
+  #stage {
+    --audio-reserve: 390px;
+    --battle-bar-h: clamp(80px, 22dvh, 96px);
+  }
   #hud .center { gap: 4px 6px; }
   #turn-banner { font-size: 13px; }
   #wind-indicator { font-size: 11px; padding-inline: 4px; }
@@ -1118,7 +1111,7 @@ canvas#game {
   #quit-btn span { display: none; }
   #fullscreen-btn,
   #settings-btn,
-  #quit-btn { min-width: 40px; min-height: 40px; padding: 4px; }
+  #quit-btn { min-width: 44px; min-height: 44px; padding: 4px; }
 
   #audio-control {
     top: 8px;
@@ -1141,15 +1134,14 @@ canvas#game {
   #locale-control { top: 8px; right: 118px; height: 46px; }
   #locale-control > label { display: none; }
   #locale-select { min-height: 44px; max-width: 112px; }
-  #feedback-control { top: 8px; right: 290px; height: 42px; }
-  #feedback-btn { width: 42px; height: 42px; justify-content: center; padding: 0; }
+  #feedback-control { top: 8px; right: 290px; height: 44px; }
+  #feedback-btn { width: 44px; height: 44px; justify-content: center; padding: 0; }
   #feedback-btn span,
   #report-btn span { display: none; }
-  #report-control { top: 8px; right: 340px; height: 42px; }
-  #report-btn { width: 42px; height: 42px; justify-content: center; padding: 0; }
+  #report-control { top: 8px; right: 340px; height: 44px; }
+  #report-btn { width: 44px; height: 44px; justify-content: center; padding: 0; }
 
   #battle-bar {
-    height: clamp(80px, 22dvh, 96px);
     gap: 6px;
     padding: 4px 6px;
   }
@@ -1161,15 +1153,11 @@ canvas#game {
   .act-slot { width: 58px; }
   .act-slot .slot-icon { width: 30px; height: 30px; }
   .act-slot .slot-name { max-width: 58px; font-size: 9px; }
-
-  #stage #mobile-controls {
-    bottom: calc(clamp(80px, 22dvh, 96px) + 12px + env(safe-area-inset-bottom, 0px));
-  }
 }
 
 @media (max-width: 760px) {
+  #stage { --battle-bar-h: 116px; }
   #battle-bar {
-    height: 116px;
     flex-direction: column;
     gap: 6px;
     padding: 6px 8px;
@@ -1186,7 +1174,33 @@ canvas#game {
 
 @media (max-width: 480px) {
   #app { padding: max(4px, env(safe-area-inset-top, 0px)) max(4px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)); }
-  #battle-bar { height: 122px; }
+  #stage {
+    --battle-bar-h: 122px;
+    --audio-reserve: 108px;
+  }
+  #hud { left: 4px; right: var(--audio-reserve); }
+  #hud .center { max-width: 100%; gap: 3px 4px; padding: 3px 5px; }
+  #fullscreen-btn span,
+  #settings-btn span,
+  #quit-btn span { display: none; }
+  #audio-control {
+    top: 4px;
+    right: 4px;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+  }
+  .audio-row { width: auto; justify-content: center; }
+  #volume-slider,
+  #music-volume-slider,
+  #volume-value,
+  #music-volume-value { display: none; }
+  /* Dar dikey ekranda dil ve geri bildirim ayarlar modalına taşınır. */
+  #locale-control,
+  #feedback-control { display: none; }
+  #report-control { top: 56px; right: 4px; }
+  #report-btn span { display: none; }
   #players { flex-basis: 42px; }
   #battle-actions { gap: 5px; }
   #weapon-toggle { width: 58px; font-size: 10px; }
@@ -1912,7 +1926,7 @@ kbd.accent {
 #mobile-controls {
   position: absolute;
   left: max(16px, env(safe-area-inset-left));
-  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--battle-bar-h, 108px) + 12px + env(safe-area-inset-bottom, 0px));
   z-index: 45;
   display: flex;
   align-items: flex-end;
@@ -2776,5 +2790,79 @@ kbd.accent {
   flex: 1;
   min-width: 130px;
   white-space: nowrap;
+}
+
+/* ── Kaba işaretçi (dokunmatik) hedef boyutları: en az 44x44 CSS px ─────── */
+@media (pointer: coarse) {
+  #fullscreen-btn,
+  #feedback-btn,
+  #settings-btn,
+  #quit-btn,
+  #mute-btn,
+  #music-mute-btn,
+  #report-btn,
+  #locale-select,
+  #volume-slider,
+  #music-volume-slider,
+  .settings-close,
+  .settings-btn,
+  .settings-tab,
+  .settings-select,
+  #st-import-input,
+  #st-sfx-slider,
+  #st-music-slider,
+  .feedback-cat-btn,
+  .feedback-star-btn,
+  .fb-remove-btn,
+  .fb-checkbox-label,
+  .act-slot {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+
+  .settings-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .feedback-star-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .st-switch {
+    width: 48px;
+    min-width: 48px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .st-switch .st-slider {
+    top: 9px;
+    bottom: 9px;
+  }
+
+  .audio-row {
+    height: auto;
+    min-height: 44px;
+  }
+
+  #volume-slider::-webkit-slider-thumb,
+  #music-volume-slider::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -12px;
+    border: 7px solid transparent;
+    background-clip: padding-box;
+  }
+
+  #volume-slider::-moz-range-thumb,
+  #music-volume-slider::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border: 7px solid transparent;
+    background-clip: padding-box;
+  }
 }
 

@@ -324,7 +324,7 @@ class MobileControls {
   _bindOrientation() {
     const checkOrient = () => {
       if (!this.orientEl) return;
-      const isPortrait = (window.innerHeight > window.innerWidth) && (window.innerWidth < 850);
+      const isPortrait = this.enabled && (window.innerHeight > window.innerWidth) && (window.innerWidth < 850);
       if (isPortrait) {
         this.orientEl.classList.remove("hidden");
       } else {
