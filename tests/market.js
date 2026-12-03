@@ -76,11 +76,40 @@ group("Fiyat tablosu");
   check("yedek fiyat güçlü silahta daha yüksek", derived > K.ammoPriceFor("grenade"), `${derived} vs ${K.ammoPriceFor("grenade")}`);
 
   // Tablo, formülün çıktısıyla çelişmez (bilinçli istisnalar dışında) — tek
-  // kaynak kuralı: fiyat = round(0.8 × güç puanı + 20), 30–130 aralığına kırpılır.
+  // kaynak kuralı: fiyat = round(0.25 × güç puanı + 7), 10–45 aralığına kırpılır.
   const EXCEPTIONS = ["grenade", "teleportball", "hook"];
   const drifted = sellable.filter((w) => !EXCEPTIONS.includes(w.id) && K.AMMO_PRICES[w.id] !== K.ammoBasePrice(w));
   check("tablo fiyatları formülle uyuşur (istisnalar hariç)", drifted.length === 0,
     drifted.map((w) => `${w.id}: ${K.AMMO_PRICES[w.id]}≠${K.ammoBasePrice(w)}`).join(", "));
+
+  // Fiyat sıralaması güç puanı sıralamasıyla monoton artar (istisnalar hariç).
+  const formulaWeapons = sellable
+    .filter((w) => !EXCEPTIONS.includes(w.id))
+    .map((w) => ({ id: w.id, score: K.weaponPowerScore(w), price: K.ammoPriceFor(w.id) }))
+    .sort((a, b) => a.score - b.score);
+  let monoOk = true;
+  for (let i = 1; i < formulaWeapons.length; i++) {
+    if (formulaWeapons[i].price < formulaWeapons[i - 1].price) {
+      monoOk = false;
+      break;
+    }
+  }
+  check("fiyat sıralaması güç puanı ile monoton", monoOk);
+
+  // Kalibrasyon oranı: iki orta kademe depo mermisi tipik 125 Hurda Normal 1v1
+  // galibiyetinin en fazla %40'ına (50 Hurda) mal olmalıdır.
+  const TYPICAL_WIN_SCRAP = 125;
+  const midPairCost = K.ammoPriceFor("sticky") + K.ammoPriceFor("sniper");
+  const midPairRatio = midPairCost / TYPICAL_WIN_SCRAP;
+  const upperMidPairCost = K.ammoPriceFor("cluster") + K.ammoPriceFor("mirv");
+  const upperMidPairRatio = upperMidPairCost / TYPICAL_WIN_SCRAP;
+  console.log(`  ℹ 2 orta kademe mermi oranı: sticky+sniper=${midPairCost}/${TYPICAL_WIN_SCRAP} (${(midPairRatio * 100).toFixed(1)}%), cluster+mirv=${upperMidPairCost}/${TYPICAL_WIN_SCRAP} (${(upperMidPairRatio * 100).toFixed(1)}%)`);
+  check("2 orta kademe mermi (sticky+sniper) ≤ %40 (125 Hurda galibiyet)", midPairRatio <= 0.40,
+    `${midPairCost}/${TYPICAL_WIN_SCRAP} = ${(midPairRatio * 100).toFixed(1)}%`);
+  check("2 üst-orta kademe mermi (cluster+mirv) ≤ %40 (125 Hurda galibiyet)", upperMidPairRatio <= 0.40,
+    `${upperMidPairCost}/${TYPICAL_WIN_SCRAP} = ${(upperMidPairRatio * 100).toFixed(1)}%`);
+  check("en pahalı mühimmat (megacluster) belirgin biçimde premium kalır",
+    K.ammoPriceFor("megacluster") > K.ammoPriceFor("sniper"));
 
   // Savaş tavanı: taban mühimmat ile tutarlı, pozitif ve sonlu (Bazuka hariç).
   check("Bazuka savaş tavanı sınırsız", K.weaponBattleMax(K.weaponById("bazooka")) === Infinity);

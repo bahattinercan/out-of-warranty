@@ -30,10 +30,10 @@ const AMMO_BULK_QTY_BIG = 50;  // "büyük toplu al" (Ctrl/Alt + tık) adedi
 // Fiyat üreteci: tek atış gücüne (weapons.js > weaponPowerScore) doğrusal bağlı.
 // AMMO_PRICES tablosu bilinçli istisnaları tutar (ucuz başlangıç cephanesi ve
 // hasarsız yardımcı silahlar); tabloda olmayan her cephane buradan fiyatlanır.
-const AMMO_PRICE_K = 0.8;      // Hurda / güç puanı
-const AMMO_PRICE_BASE = 20;    // sabit pay (zayıf cephaneyi de anlamlı kılar)
-const AMMO_PRICE_MIN = 30;
-const AMMO_PRICE_MAX = 130;
+const AMMO_PRICE_K = 0.25;     // Hurda / güç puanı
+const AMMO_PRICE_BASE = 7;     // sabit pay (zayıf cephaneyi de anlamlı kılar)
+const AMMO_PRICE_MIN = 10;
+const AMMO_PRICE_MAX = 45;
 
 // Satın alınabilir cephanenin Hurda fiyatı (mermi başına). Sınırsız mühimmatlı
 // Bazuka bilinçli olarak yoktur: `isSellableWeapon` onu satış dışı bırakır.
@@ -41,11 +41,11 @@ const AMMO_PRICE_MAX = 130;
 // çıktısıdır (tests/market.js ikisinin ayrışmadığını doğrular).
 const AMMO_PRICES = {
   // İstisnalar: ucuz başlayan cephane + hasarsız yardımcı silahlar.
-  grenade: 30, teleportball: 40, hook: 35,
-  // Formül çıktıları (güç puanı × 0.8 + 20, 30–130 aralığına kırpılır).
-  sniper: 60, shotgun: 58, cluster: 78, triple: 65, sticky: 55,
-  rubber: 47, rubbertrio: 58, grenadetrio: 65, megacluster: 108, nuke: 84,
-  barrage: 73, mirv: 78, airstrike: 87, drill: 47, mine: 47, napalm: 57,
+  grenade: 10, teleportball: 14, hook: 12,
+  // Formül çıktıları (güç puanı × 0.25 + 7, 10–45 aralığına kırpılır).
+  sniper: 20, shotgun: 19, cluster: 25, triple: 21, sticky: 18,
+  rubber: 16, rubbertrio: 19, grenadetrio: 21, megacluster: 35, nuke: 27,
+  barrage: 24, mirv: 25, airstrike: 28, drill: 16, mine: 16, napalm: 19,
 };
 
 function weaponById(weaponId) {
