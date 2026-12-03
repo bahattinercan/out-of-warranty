@@ -4,11 +4,11 @@ Project: **Out of Warranty (Garanti Dışı)**, a browser-based 2D tactical arti
 
 ## Release and public pages
 
-- [Release readiness](./release-readiness.md) — current public release status and historical audit.
-- [GitHub Pages deployment](./github-pages-deployment.md) — publishing source and live URLs.
+- [Release readiness](./release-readiness.md) - current `0.6.3 / yayin` release status, package measurements, and per-portal verdicts.
+- [GitHub Pages deployment](./github-pages-deployment.md) - publishing source and live URLs.
 - [Privacy and data (English)](./privacy-en.md)
 - [Gizlilik ve veriler (Türkçe)](./privacy-and-data.md)
-- [itch.io release copy](./itch-release-copy.md) — prepared store copy and checklist; no itch.io project is currently configured.
+- [itch.io release copy](./itch-release-copy.md) - prepared `0.6.3 / yayin` store copy and checklist; itch.io project URL pending owner creation.
 - [Closed beta report template](./closed-beta-report.md)
 
 ## Guides
