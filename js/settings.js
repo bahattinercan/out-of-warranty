@@ -394,33 +394,40 @@ const GameSettings = (() => {
     const importInput = document.getElementById("st-import-input");
     const importFeedback = document.getElementById("st-import-feedback");
     if (importBtn && importInput) {
+      function showImportFeedback(message, kind) {
+        if (!importFeedback) return;
+        importFeedback.textContent = message;
+        importFeedback.className = "settings-feedback " + kind;
+        setTimeout(() => {
+          importFeedback.textContent = "";
+        }, 3000);
+      }
+
       importBtn.addEventListener("click", () => {
         const text = importInput.value.trim();
         if (!text) return;
         try {
           const parsed = JSON.parse(text);
-          if (typeof sanitizeProfile === "function") {
-            const clean = sanitizeProfile(parsed);
-            if (typeof saveProfile === "function") {
-              saveProfile(clean);
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            !Array.isArray(parsed) &&
+            typeof normalizeProfile === "function" &&
+            typeof saveProfile === "function"
+          ) {
+            const clean = normalizeProfile(parsed);
+            if (clean && saveProfile(clean)) {
               if (_gameInstance) _gameInstance.profile = clean;
-              importFeedback.textContent = t("settings.profile.importSuccess", "Profil başarıyla yüklendi!");
-              importFeedback.className = "settings-feedback success";
+              showImportFeedback(t("settings.profile.importSuccess", "Profil başarıyla yüklendi!"), "success");
               syncProfileSummary();
               importInput.value = "";
-              setTimeout(() => {
-                importFeedback.textContent = "";
-              }, 3000);
               return;
             }
           }
         } catch (e) {
-          importFeedback.textContent = t("settings.profile.importError", "Geçersiz profil verisi!");
-          importFeedback.className = "settings-feedback error";
-          setTimeout(() => {
-            importFeedback.textContent = "";
-          }, 3000);
+          // Malformed JSON or rejected payload falls through to error feedback.
         }
+        showImportFeedback(t("settings.profile.importError", "Geçersiz profil verisi!"), "error");
       });
     }
 
